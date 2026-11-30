@@ -4,6 +4,7 @@
 
 import { loadAllData } from './core/data.js';
 import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt, fmtPct, mShort, mAxis, mLong } from './core/i18n.js';
+import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './views/ciudadMap.js';
 
 (async () => {
   // ── Idioma ────────────────────────────────────────────────────────────────
@@ -127,10 +128,15 @@ import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt,
   }
   function changeLang(l){
     setLang(l);
-    rendered = {};
-    d3.select('#coMap > svg').remove();
-    applyI18nDOM();
-    route();
+    if (isCityMapActive()) {
+      refreshCityI18n(t, ALERTAS);
+      applyI18nDOM();
+    } else {
+      rendered = {};
+      d3.select('#coMap > svg').remove();
+      applyI18nDOM();
+      route();
+    }
   }
   document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => changeLang(btn.dataset.lang)));
 
@@ -255,7 +261,7 @@ import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt,
     polys.selectAll('path').data(cities).join('path').attr('class','city-poly').attr('d', d => path(d.f));
     const labelSide = { bogota:'right', medellin:'left', cali:'left', bucaramanga:'right' };
     const r7 = d3.scaleSqrt().domain([0, d3.max(cities, d => count7(d.c.id)) || 1]).range([9, 26]);
-    cities.forEach(d => { CITY_LL[d.c.id] = proj.invert(path.centroid(d.f)); });
+    cities.forEach(d => { const xy = path.centroid(d.f); CITY_LL[d.c.id] = proj.invert(xy); CITY_XY[d.c.id] = xy; });
     const g = svg.append('g').selectAll('g').data(cities).join('g')
       .attr('class', d => 'city-g' + (d.c.id === monCity ? ' sel' : ''))
       .attr('transform', d => { const [x,y] = path.centroid(d.f); return `translate(${x},${y})`; })
@@ -276,7 +282,8 @@ import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt,
      .on('mousemove', (ev, d) => showTT(`<b>${esc(d.c.nombre)}</b><div class="r">${t('monitor.tt_alerts', {range: semana_txt()})} <span>${fmt(count7(d.c.id))}</span></div>`, ev))
      .on('mouseleave', hideTT).on('click', (ev, d) => selectMonCity(d.c.id));
   }
-  const CITY_LL = {};
+  const CITY_LL = {}, CITY_XY = {};
+  let inCityView = false;
   const fCoord = ll => ll ? `${fmtPct(Math.abs(ll[1]), 2)}° ${ll[1] >= 0 ? 'N' : 'S'} · ${fmtPct(Math.abs(ll[0]), 2)}° O` : '';
   function renderTelemetry(){
     const days = d3.timeDay.range(new Date(MIN_D + 'T00:00:00'), d3.timeDay.offset(new Date(MAX_D + 'T00:00:00'), 1));
@@ -297,7 +304,54 @@ import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt,
   function selectMonCity(id){
     monCity = id;
     d3.selectAll('.city-g').classed('sel', d => d.c.id === id);
-    renderPanel();
+    if (id === 'bogota' || id === 'medellin') {
+      enterCityView(id);
+    } else {
+      if (inCityView) exitCityView(); else renderPanel();
+    }
+  }
+  function makeDeps(id) {
+    return {
+      container: $('#cityMapContainer'),
+      panelEl: $('#monPanel'),
+      geoFeatures: id === 'bogota' ? GEO_BOGOTA : GEO_MEDELLIN,
+      alertas: ALERTAS,
+      delitosData: id === 'bogota' ? DATOS_BOGOTA : DATOS_MEDELLIN,
+      refDate: REF,
+      t, tVal, fmt, fmtPct, fDate, fDateShort,
+      leidas, openSheet, getLang,
+      onBack: exitCityView,
+    };
+  }
+  function enterCityView(id) {
+    inCityView = true;
+    if (!rendered.monitor) { drawCoMap(); rendered.monitor = true; }
+    const [cx, cy] = CITY_XY[id] || [450, 500];
+    const zoom = 300;
+    const svg = d3.select('#coMap > svg');
+    svg.transition().duration(700).ease(d3.easeCubicInOut)
+      .attr('viewBox', `${cx - zoom} ${cy - zoom} ${zoom * 2} ${zoom * 2}`)
+      .on('end', () => {
+        $('#coMap').classList.add('city-active');
+        const c = $('#cityMapContainer');
+        c.style.visibility = 'visible';
+        requestAnimationFrame(() => { c.style.opacity = '1'; });
+        enterCityMap(id, makeDeps(id));
+      });
+  }
+  function exitCityView() {
+    inCityView = false;
+    exitCityMap();
+    const c = $('#cityMapContainer');
+    c.style.opacity = '0';
+    setTimeout(() => {
+      c.style.visibility = 'hidden';
+      c.innerHTML = '';
+      $('#coMap').classList.remove('city-active');
+      d3.select('#coMap > svg').remove();
+      drawCoMap();
+      renderPanel();
+    }, 320);
   }
   function renderPanel(){
     const c = CITY[monCity];

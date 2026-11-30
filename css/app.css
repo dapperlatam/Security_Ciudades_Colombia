@@ -491,6 +491,86 @@ body.ops .kpi .var .up{color:var(--o-red)} body.ops .kpi .var .down{color:var(--
   *{animation:none!important;transition:none!important}
 }
 
+/* ── Mapa de ciudad (MapLibre) ──────────────────────────────────────────────── */
+#cityMapContainer{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .3s;z-index:3}
+#cityMapContainer.active{visibility:visible;opacity:1}
+#cityMapEl{position:absolute;inset:0;width:100%;height:100%}
+
+.city-overlay{position:absolute;inset:0;z-index:5;pointer-events:none}
+
+.city-breadcrumb{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:6px;background:rgba(13,11,20,.88);border:1px solid var(--border);border-radius:9px;padding:6px 12px;font-size:12.5px;backdrop-filter:blur(6px);pointer-events:auto}
+.city-breadcrumb .link-btn{font-size:12.5px;color:var(--text-soft);display:flex;align-items:center;gap:4px}
+.city-breadcrumb .link-btn:hover{color:var(--accent)}
+.bc-sep{color:var(--text-dim);font-size:11px;user-select:none}
+#bcCity{color:var(--text);font-weight:500}
+
+.city-controls{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:8px;pointer-events:auto;max-width:220px}
+.ctrl-group{background:rgba(13,11,20,.88);border:1px solid var(--border);border-radius:9px;padding:8px 10px;backdrop-filter:blur(6px)}
+.ctrl-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--label);margin-bottom:6px}
+.ctrl-select{height:30px;border-radius:7px;border:1px solid var(--border);background:var(--bg-2);padding:0 8px;color:var(--text);font-size:12px;width:100%}
+.ctrl-group .chips{flex-wrap:nowrap;gap:5px}
+.ctrl-group .chip{height:28px;padding:0 10px;font-size:11.5px}
+
+.city-layer-ctrl{background:rgba(13,11,20,.88);border:1px solid var(--border);border-radius:9px;padding:8px 10px;backdrop-filter:blur(6px);pointer-events:auto;display:flex;flex-direction:column;gap:6px;position:absolute;top:14px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.city-layer-ctrl label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-soft);cursor:pointer}
+.city-layer-ctrl input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
+
+.city-loc-btn{position:absolute;bottom:60px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:rgba(13,11,20,.88);backdrop-filter:blur(6px);cursor:pointer;color:var(--text-soft);display:grid;place-items:center;pointer-events:auto;transition:color .15s,border-color .15s}
+.city-loc-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+.city-legend{position:absolute;bottom:60px;left:14px;background:rgba(13,11,20,.88);border:1px solid var(--border);border-radius:9px;padding:10px 12px;backdrop-filter:blur(6px);pointer-events:auto;min-width:140px}
+.legend-title{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--label);margin-bottom:7px}
+.legend-rows{display:flex;flex-direction:column;gap:5px}
+.legend-row{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-soft)}
+.legend-row i{width:20px;height:12px;border-radius:3px;flex:none}
+.legend-note{margin-top:7px;font-size:10.5px;color:var(--text-dim);line-height:1.4;max-width:160px}
+
+/* Risk badges en el panel */
+.risk-badge{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-family:var(--mono)}
+.risk-bajo{background:#2A2140;color:#ABA6BF;border:1px solid #4D3A7A}
+.risk-medio{background:#4D3A7A;color:#E8DBFF;border:1px solid #7E62C2}
+.risk-alto{background:#7E62C2;color:#fff;border:1px solid #A98BFF}
+.risk-muy-alto{background:#C9B2FF;color:#0A0612;border:1px solid #E8DBFF}
+
+/* Panel de zona (reutiliza .panel-h, .panel-list, .mini) */
+.zone-section{padding:12px 20px;border-bottom:1px solid var(--border)}
+.zone-section:last-child{border-bottom:0}
+.zone-section h3{margin:0 0 8px}
+.zone-crime-detail{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.zone-fam-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0;color:var(--text-soft)}
+.zone-fam-row span:last-child{font-family:var(--mono);color:var(--text)}
+.zone-rec{background:var(--bg-2)}
+.zone-rec p{margin:4px 0 0;font-size:13px;color:var(--text-soft);line-height:1.5}
+.text-dim{color:var(--text-dim)}
+
+/* Pulsing location dot */
+.my-loc-dot{width:16px;height:16px;border-radius:50%;background:#38BDF8;border:2px solid #fff;box-shadow:0 0 0 0 rgba(56,189,248,.6);animation:locPulse 1.8s ease-out infinite}
+@keyframes locPulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.6)}70%{box-shadow:0 0 0 12px rgba(56,189,248,0)}100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}}
+
+/* MapLibre popup overrides */
+.map-tt .maplibregl-popup-content{background:rgba(13,11,20,.92);border:1px solid var(--border);border-radius:9px;padding:8px 11px;font-size:12.5px;color:var(--text);font-family:var(--font);box-shadow:var(--shadow)}
+.loc-popup .maplibregl-popup-content{background:rgba(13,11,20,.95);border:1px solid var(--border);border-radius:11px;padding:12px 14px;font-family:var(--font)}
+.loc-card{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--text)}
+.sim-badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:5px;background:rgba(255,228,92,.12);border:1px solid rgba(255,228,92,.4);color:#FFE45C;font-size:10.5px;font-family:var(--mono);letter-spacing:.06em;margin-bottom:4px}
+
+/* Ocultar coords y map-meta en vista ciudad */
+#coMap.city-active .coords,#coMap.city-active .map-meta,#coMap.city-active .map-legend,#coMap.city-active .sweep{display:none}
+#coMap.city-active > svg{display:none}
+
+/* Tooltip hint para Cali/Bucaramanga */
+.city-unavail-tip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(13,11,20,.92);border:1px solid var(--border);border-radius:11px;padding:12px 16px;font-size:13px;color:var(--text-soft);text-align:center;max-width:260px;pointer-events:none;z-index:5;backdrop-filter:blur(6px)}
+
+@media (max-width:1180px){
+  .city-controls{max-width:180px}
+  .city-layer-ctrl{position:static;transform:none;width:max-content;border-top:1px solid var(--border);border-radius:0 0 9px 9px;bottom:0;top:auto}
+  .city-controls{top:52px}
+}
+@media (max-width:560px){
+  .city-controls{max-width:150px}
+  .city-breadcrumb{font-size:11px;padding:5px 9px}
+  .zone-section{padding:10px 14px}
+}
+
 /* Vista Fuentes */
 .fu-meta{margin-bottom:16px}
 .fu-meta h3{font-size:16px;font-weight:600;margin:0 0 10px}
