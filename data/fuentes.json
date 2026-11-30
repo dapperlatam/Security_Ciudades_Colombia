@@ -1,0 +1,458 @@
+{
+  "version": "2026-11-30",
+  "nota": "Registro de fuentes del demo, tomado de Fuentes_Seguridad.xlsx: 38 fuentes (26 cuentas de X, 8 estadísticas y 4 de georreferencia de presencia policial).",
+  "delitos_por_ciudad": {
+    "bogota": "bogota_estadisticas_mensuales_delitos_de_alto_i",
+    "medellin": "medellin_estadisticas_semanales_delitos_de_alto_i",
+    "cali": "cali_estadisticas_de_delitos_gestion_de_delit",
+    "bucaramanga": "bucaramanga_informacion_delictiva_del_municipio_de_b"
+  },
+  "fuentes": [
+    {
+      "id": "bogota_carlos_fernando_galan",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Carlos Fernando Galán",
+      "entidad": "Carlos Fernando Galán",
+      "url": "https://x.com/CarlosFGalan",
+      "nombre_en_alertas": "Carlos Fernando Galán",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_secretaria_de_seguridad_de_bogota",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Secretaría de Seguridad de Bogotá",
+      "entidad": "Secretaría de Seguridad de Bogotá",
+      "url": "https://x.com/SeguridadBOG",
+      "nombre_en_alertas": "Secretaría de Seguridad de Bogotá",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_policia_metropolitana_de_bogota",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Policía Metropolitana de Bogotá",
+      "entidad": "Policía Metropolitana de Bogotá",
+      "url": "https://x.com/PoliciaBogota",
+      "nombre_en_alertas": "Policía Metropolitana de Bogotá",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_transmilenio",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Transmilenio",
+      "entidad": "Transmilenio",
+      "url": "https://x.com/TransMilenio",
+      "nombre_en_alertas": "Transmilenio",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_secretaria_de_gobierno_de_bogota",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Secretaría de Gobierno de Bogotá",
+      "entidad": "Secretaría de Gobierno de Bogotá",
+      "url": "https://x.com/GobiernoBTA",
+      "nombre_en_alertas": "Secretaría de Gobierno de Bogotá",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_secretaria_de_transito_de_bogota",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Secretaría de Tránsito de Bogotá",
+      "entidad": "Secretaría de Tránsito de Bogotá",
+      "url": "https://x.com/BogotaTransito",
+      "nombre_en_alertas": "Secretaría de Tránsito de Bogotá",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_alerta_bogota_fm",
+      "ciudad": "bogota",
+      "tipo": "x",
+      "nombre": "Alerta Bogotá FM",
+      "entidad": "Alerta Bogotá FM",
+      "url": "https://x.com/AlertaBogota",
+      "nombre_en_alertas": "Alerta Bogotá FM",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bogota_estadisticas_mensuales_delitos_de_alto_i",
+      "ciudad": "bogota",
+      "tipo": "estadisticas",
+      "nombre": "Estadísticas mensuales delitos de alto impacto",
+      "entidad": "Oficina de Análisis de Información y Estudios Estratégicos (OAIEE), Secretaría Distrital de Seguridad, Convivencia y Justicia de Bogotá",
+      "url": "https://oaiee.scj.gov.co/ObservatorioSCJ/?page=Page-Tematicos",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_delitos"
+      ]
+    },
+    {
+      "id": "bogota_informes_indice_integral_de_seguridad_de",
+      "ciudad": "bogota",
+      "tipo": "estadisticas",
+      "nombre": "Informes Índice Integral de Seguridad de las Localidades",
+      "entidad": "ProBogotá Región",
+      "url": "https://www.probogota.org/wp-content/uploads/2026/10/Indice-Integral-de-Seguridad-Localidades-2025.pdf",
+      "nombre_en_alertas": null,
+      "usada_en": []
+    },
+    {
+      "id": "bogota_boletines_mensuales_de_la_secretaria_de_",
+      "ciudad": "bogota",
+      "tipo": "estadisticas",
+      "nombre": "Boletines mensuales de la Secretaria de Seguridad",
+      "entidad": "OAIEE, Secretaría Distrital de Seguridad, Convivencia y Justicia de Bogotá",
+      "url": "https://oaiee.scj.gov.co/ObservatorioSCJ/?page=Page-Boletines-Estudios0",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_rankings"
+      ]
+    },
+    {
+      "id": "bogota_ubicacion_de_cai_estacion_de_policia_cua",
+      "ciudad": "bogota",
+      "tipo": "georreferencia",
+      "nombre": "Ubicación de CAI, Estación de Policía. Cuadrantes de Policía y Comando Operativo de Seguridad Ciudadana COSEC",
+      "entidad": "OAIEE, Secretaría Distrital de Seguridad, Convivencia y Justicia de Bogotá (Geovisor)",
+      "url": "https://oaiee.scj.gov.co/ObservatorioSCJ/?page=Page-Geovisor",
+      "nombre_en_alertas": null,
+      "usada_en": []
+    },
+    {
+      "id": "medellin_federico_gutierrez",
+      "ciudad": "medellin",
+      "tipo": "x",
+      "nombre": "Federico Gutiérrez",
+      "entidad": "Federico Gutiérrez",
+      "url": "https://x.com/FicoGutierrez",
+      "nombre_en_alertas": "Federico Gutiérrez",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "medellin_secretaria_de_seguridad_de_medellin",
+      "ciudad": "medellin",
+      "tipo": "x",
+      "nombre": "Secretaría de Seguridad de Medellín",
+      "entidad": "Secretaría de Seguridad de Medellín",
+      "url": "https://x.com/seguridadmed?lang=es",
+      "nombre_en_alertas": "Secretaría de Seguridad de Medellín",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "medellin_policia_metropolitana_del_valle_de_aburr",
+      "ciudad": "medellin",
+      "tipo": "x",
+      "nombre": "Policía Metropolitana del Valle de Aburrá",
+      "entidad": "Policía Metropolitana del Valle de Aburrá",
+      "url": "https://x.com/PoliciaMedellin",
+      "nombre_en_alertas": "Policía Metropolitana del Valle de Aburrá",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "medellin_metro_de_medellin",
+      "ciudad": "medellin",
+      "tipo": "x",
+      "nombre": "Metro de Medellín",
+      "entidad": "Metro de Medellín",
+      "url": "https://x.com/metrodemedellin",
+      "nombre_en_alertas": "Metro de Medellín",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "medellin_secretaria_de_transito_de_medellin",
+      "ciudad": "medellin",
+      "tipo": "x",
+      "nombre": "Secretaría de Tránsito de Medellín",
+      "entidad": "Secretaría de Tránsito de Medellín",
+      "url": "https://x.com/movilidad_med",
+      "nombre_en_alertas": "Secretaría de Tránsito de Medellín",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "medellin_radiotiempo_medellin",
+      "ciudad": "medellin",
+      "tipo": "x",
+      "nombre": "RadioTiempo Medellín",
+      "entidad": "RadioTiempo Medellín",
+      "url": "https://x.com/RadioTiempo1059",
+      "nombre_en_alertas": "RadioTiempo Medellín",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "medellin_estadisticas_semanales_delitos_de_alto_i",
+      "ciudad": "medellin",
+      "tipo": "estadisticas",
+      "nombre": "Estadísticas semanales delitos de alto impacto",
+      "entidad": "SISC, Secretaría de Seguridad y Convivencia de Medellín",
+      "url": "https://tablero.medellinsisc.com/hurtos",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_delitos"
+      ]
+    },
+    {
+      "id": "medellin_indicadores_semanales_de_la_seguridad_y_",
+      "ciudad": "medellin",
+      "tipo": "estadisticas",
+      "nombre": "Indicadores semanales de la seguridad y convivencia",
+      "entidad": "SISC, Secretaría de Seguridad y Convivencia de Medellín",
+      "url": "https://www.medellin.gov.co/es/secretaria-seguridad/sisc/",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_rankings"
+      ]
+    },
+    {
+      "id": "medellin_datos_semanales_de_delitos_por_comunas",
+      "ciudad": "medellin",
+      "tipo": "estadisticas",
+      "nombre": "Datos semanales de delitos por comunas",
+      "entidad": "SISC, Secretaría de Seguridad y Convivencia de Medellín",
+      "url": "https://www.medellin.gov.co/es/secretaria-seguridad/sisc/",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_mapa"
+      ]
+    },
+    {
+      "id": "medellin_informacion_de_ubicacion_de_cai_puesto_d",
+      "ciudad": "medellin",
+      "tipo": "georreferencia",
+      "nombre": "Información de ubicación de CAI, puesto de policía, etc.",
+      "entidad": "Policía Nacional de Colombia (directorio)",
+      "url": "https://www.policia.gov.co/directorio/292355",
+      "nombre_en_alertas": null,
+      "usada_en": []
+    },
+    {
+      "id": "cali_alvaro_alejandro_eder",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Álvaro Alejandro Eder",
+      "entidad": "Álvaro Alejandro Eder",
+      "url": "https://x.com/alejoeder",
+      "nombre_en_alertas": "Álvaro Alejandro Eder",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_secretaria_de_seguridad_de_cali",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Secretaría de Seguridad de Cali",
+      "entidad": "Secretaría de Seguridad de Cali",
+      "url": "https://x.com/SeguridadCali?lang=es",
+      "nombre_en_alertas": "Secretaría de Seguridad de Cali",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_secretaria_de_transito_de_cali",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Secretaría de Tránsito de Cali",
+      "entidad": "Secretaría de Tránsito de Cali",
+      "url": "https://x.com/MovilidadCali?lang=es",
+      "nombre_en_alertas": "Secretaría de Tránsito de Cali",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_secretaria_de_gobierno_de_cali",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Secretaría de Gobierno de Cali",
+      "entidad": "Secretaría de Gobierno de Cali",
+      "url": "https://x.com/GobiernoCali?lang=es",
+      "nombre_en_alertas": "Secretaría de Gobierno de Cali",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_mio",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Mio",
+      "entidad": "Mio",
+      "url": "https://x.com/METROCALI?lang=es",
+      "nombre_en_alertas": "Mio",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_policia_metropolitana_de_cali",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Policía Metropolitana de Cali",
+      "entidad": "Policía Metropolitana de Cali",
+      "url": "https://x.com/PoliciaCali?lang=es",
+      "nombre_en_alertas": "Policía Metropolitana de Cali",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_enterate_cali",
+      "ciudad": "cali",
+      "tipo": "x",
+      "nombre": "Entérate Cali",
+      "entidad": "Entérate Cali",
+      "url": "https://x.com/EnterateCali",
+      "nombre_en_alertas": "Entérate Cali",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "cali_ubicacion_de_cai_estacion_de_policia_cua",
+      "ciudad": "cali",
+      "tipo": "georreferencia",
+      "nombre": "Ubicación de CAI, Estación de Policía. Cuadrantes de Policía y Comando Operativo de Seguridad Ciudadana COSEC",
+      "entidad": "Policía Nacional de Colombia (directorio)",
+      "url": "https://www.policia.gov.co/directorio",
+      "nombre_en_alertas": null,
+      "usada_en": []
+    },
+    {
+      "id": "cali_estadisticas_de_delitos_gestion_de_delit",
+      "ciudad": "cali",
+      "tipo": "estadisticas",
+      "nombre": "Estadísticas de delitos (Gestión de delitos Valle del Cauca)",
+      "entidad": "Observatorio del Delito del Valle del Cauca",
+      "url": "https://www.observatoriodeldelitovalle.co/observatorio/hurtos?municipio=Cali",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_delitos"
+      ]
+    },
+    {
+      "id": "bucaramanga_informacion_delictiva_del_municipio_de_b",
+      "ciudad": "bucaramanga",
+      "tipo": "estadisticas",
+      "nombre": "Información delictiva del municipio de Bucaramanga",
+      "entidad": "Alcaldía de Bucaramanga, publicado en Datos Abiertos Colombia (datos.gov.co)",
+      "url": "https://www.datos.gov.co/Seguridad-y-Defensa/Informaci-n-delictiva-del-municipio-de-Bucaramanga/x46e-abhz/about_data",
+      "nombre_en_alertas": null,
+      "usada_en": [
+        "territorios_delitos"
+      ]
+    },
+    {
+      "id": "bucaramanga_ubicacion_de_cai_estacion_de_policia_cua",
+      "ciudad": "bucaramanga",
+      "tipo": "georreferencia",
+      "nombre": "Ubicación de CAI, Estación de Policía. Cuadrantes de Policía y Comando Operativo de Seguridad Ciudadana COSEC",
+      "entidad": "Policía Nacional de Colombia (directorio)",
+      "url": "https://www.policia.gov.co/directorio",
+      "nombre_en_alertas": null,
+      "usada_en": []
+    },
+    {
+      "id": "bucaramanga_cristian_portilla",
+      "ciudad": "bucaramanga",
+      "tipo": "x",
+      "nombre": "Cristian Portilla",
+      "entidad": "Cristian Portilla",
+      "url": "https://x.com/AlcaldeBGA",
+      "nombre_en_alertas": "Cristian Portilla",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bucaramanga_secretaria_del_interior_de_bucaramanga",
+      "ciudad": "bucaramanga",
+      "tipo": "x",
+      "nombre": "Secretaría del interior de Bucaramanga",
+      "entidad": "Secretaría del interior de Bucaramanga",
+      "url": "https://x.com/interiorbga",
+      "nombre_en_alertas": "Secretaría del interior de Bucaramanga",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bucaramanga_secretaria_de_transito_de_bucaramanga",
+      "ciudad": "bucaramanga",
+      "tipo": "x",
+      "nombre": "Secretaría de Tránsito de Bucaramanga",
+      "entidad": "Secretaría de Tránsito de Bucaramanga",
+      "url": "https://x.com/transito_bga?lang=es",
+      "nombre_en_alertas": "Secretaría de Tránsito de Bucaramanga",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bucaramanga_metrolinea",
+      "ciudad": "bucaramanga",
+      "tipo": "x",
+      "nombre": "Metrolínea",
+      "entidad": "Metrolínea",
+      "url": "https://x.com/Metrolinea",
+      "nombre_en_alertas": "Metrolínea",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bucaramanga_policia_metropolitana_de_bucaramanga",
+      "ciudad": "bucaramanga",
+      "tipo": "x",
+      "nombre": "Policía Metropolitana de Bucaramanga",
+      "entidad": "Policía Metropolitana de Bucaramanga",
+      "url": "https://x.com/PoliciaBmanga",
+      "nombre_en_alertas": "Policía Metropolitana de Bucaramanga",
+      "usada_en": [
+        "alertas"
+      ]
+    },
+    {
+      "id": "bucaramanga_vanguardia",
+      "ciudad": "bucaramanga",
+      "tipo": "x",
+      "nombre": "Vanguardia",
+      "entidad": "Vanguardia",
+      "url": "https://x.com/vanguardiacom",
+      "nombre_en_alertas": "Vanguardia",
+      "usada_en": [
+        "alertas"
+      ]
+    }
+  ]
+}
