@@ -207,6 +207,9 @@ function renderZonePanel(zoneCod, panelEl) {
   <div class="zone-section">
     <h3 class="eyebrow">${t('citymap.zone_recent_title')}</h3>
     <div class="panel-list">${recentHtml}</div>
+  </div>
+  <div class="zone-section" style="padding-top:4px">
+    <button class="btn btn-sm" data-save-zone="${esc(nombre)}">${t('notif.zones_save_btn')}</button>
   </div>`;
 }
 

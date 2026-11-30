@@ -214,6 +214,15 @@ import { renderNotificaciones } from './views/notificaciones.js';
     const ex = e.target.closest('[data-exp]');
     if (ex) { const txtEl = ex.closest('.ficha').querySelector('.txt'); const open = txtEl.classList.toggle('clamp'); ex.textContent = open ? t('al.expand') : t('al.collapse'); ex.setAttribute('aria-expanded', String(!open)); return; }
     const vm = e.target.closest('[data-open]'); if (vm) { openSheet(vm.dataset.open, vm); return; }
+    const szb = e.target.closest('[data-save-zone]');
+    if (szb) {
+      const nombre = szb.dataset.saveZone;
+      const prefs = loadPrefs();
+      if (!prefs.zonas.includes(nombre)) { prefs.zonas.push(nombre); savePrefs(prefs); }
+      szb.textContent = t('notif.zones_saved');
+      szb.disabled = true;
+      return;
+    }
   });
   let sheetOpener = null;
   const sheet = $('#sheet'), sheetScrim = $('#sheetScrim');

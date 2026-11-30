@@ -231,6 +231,7 @@ export const en = {
     zones_label: 'Saved zones',
     zones_placeholder: 'Search district or comuna...',
     zones_save_btn: 'Save this zone',
+    zones_saved: 'Zone saved to notifications',
     zones_empty: 'No saved zones',
     types_label: 'Event types',
     priority_label: 'Minimum priority',

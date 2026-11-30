@@ -231,6 +231,7 @@ export const es = {
     zones_label: 'Zonas guardadas',
     zones_placeholder: 'Buscar localidad o comuna...',
     zones_save_btn: 'Guardar esta zona',
+    zones_saved: 'Zona guardada en notificaciones',
     zones_empty: 'Sin zonas guardadas',
     types_label: 'Tipos de evento',
     priority_label: 'Prioridad mínima',
