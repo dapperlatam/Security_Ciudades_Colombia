@@ -18,6 +18,7 @@ import { loadAllData } from './core/data.js';
   const GEO_BOGOTA        = data.geo.bogota;
   const GEO_MEDELLIN      = data.geo.medellin;
   const ALERTAS_DATA      = data.alertas;
+  const REF               = data.REF;            // fecha de referencia única
 
   // ── Configuración ─────────────────────────────────────────────────────────
   const MES_REFERENCIA = null;                 // null = usa meta.mes_referencia de cada ciudad; poner 'AAAA-MM' para forzar otro mes
@@ -36,7 +37,6 @@ import { loadAllData } from './core/data.js';
     { clave:'franja_del_dia', titulo:'Franja del día', tipo:'barras', orden_fijo:false },
     { clave:'sexo', titulo:'Sexo', tipo:'barras', orden_fijo:false } ];
   const GEO_TERRITORIAL = { bogota: GEO_BOGOTA, medellin: GEO_MEDELLIN };
-  const REF = new Date(CIUDADES.fecha_referencia_mockup);
   const DELITOS = ['hurto_vehiculos','hurto_motos','extorsion'];
   const ETQ = { hurto_vehiculos:'Hurto de vehículos', hurto_motos:'Hurto de motos', extorsion:'Extorsión' };
   const COLOR_DELITO = { hurto_vehiculos:'#C9B2FF', hurto_motos:'#D2B378', extorsion:'#B4F55A' };
@@ -66,7 +66,7 @@ import { loadAllData } from './core/data.js';
   const mPrevYear = m => { const [y,i] = mParts(m); return `${y-1}-${pad(i+1)}`; };
   const mDate = m => { const [y,i] = mParts(m); return new Date(y, i, 1); };
   function rel(d){
-    const min = Math.round((new Date() - d) / 60000);
+    const min = Math.round((REF - d) / 60000);
     if (min < 1) return 'ahora';
     if (min < 60) return `hace ${min} min`;
     const h = Math.floor(min / 60);
@@ -77,7 +77,7 @@ import { loadAllData } from './core/data.js';
   }
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   const sentence = s => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s;
-  const stClass = e => ({'Alerta en curso':'st-curso','Alerta anticipada':'st-anticipada','Actualización o cierre':'st-actualizacion','Informe':'st-informe'}[e] || 'st-informe');
+  const stClass = e => ({'Alerta en curso':'st-curso','Alerta anticipada':'st-anticipada','Alerta pasada':'st-pasada','Actualización o cierre':'st-actualizacion','Informe':'st-informe'}[e] || 'st-informe');
   const tt = $('#tt');
   function showTT(html, ev){
     tt.innerHTML = html; tt.classList.add('on');
@@ -88,7 +88,7 @@ import { loadAllData } from './core/data.js';
     tt.style.left = x + 'px'; tt.style.top = y + 'px';
   }
   const hideTT = () => tt.classList.remove('on');
-  const DATA_HASTA = new Date(ALERTAS[0].fecha);                  // última alerta del paquete
+  const DATA_HASTA = REF;                                          // fecha de referencia única
   const SEMANA = new Date(DATA_HASTA.getTime() - 7*864e5);         // ventana de 7 días que termina en la última alerta
   const SEMANA_TXT = `${fDate(SEMANA).slice(0,-5)} al ${fDate(DATA_HASTA).slice(0,-5)}`;
   const alertsOf = cid => ALERTAS.filter(a => CITY_BY_ALERT[a.ciudad]?.id === cid);
@@ -100,9 +100,13 @@ import { loadAllData } from './core/data.js';
   const INFO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/></svg>';
 
   // ── Encabezado, pie y menú ────────────────────────────────────────────────
-  const lastDate = ALERTAS[0]._t;
-  $('#lastAlert').textContent = fDateTime(lastDate);
-  $('#footDate').textContent = fDateTime(lastDate);
+  $('#lastAlert').textContent = fDateTime(REF);
+  $('#footDate').textContent = fDateTime(REF);
+  const cfg = data.config;
+  document.querySelector('.profile').setAttribute('aria-label', `Sesión iniciada: ${cfg.usuario.nombre}`);
+  document.querySelector('.avatar').textContent = cfg.usuario.iniciales;
+  document.querySelector('.who b').textContent = cfg.usuario.nombre;
+  document.querySelector('.who small').textContent = cfg.usuario.rol;
   const drawer = $('#drawer'), scrim = $('#scrim'), menuBtn = $('#menuBtn');
   function setMenu(on){
     drawer.classList.toggle('on', on); scrim.classList.toggle('on', on);
@@ -118,7 +122,7 @@ import { loadAllData } from './core/data.js';
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) closeSheet(); else if (drawer.classList.contains('on')) setMenu(false); } });
 
   // ── Navegación ────────────────────────────────────────────────────────────
-  const VIEWS = ['monitor','territorios','alertas'];
+  const VIEWS = ['monitor','territorios','alertas','fuentes'];
   let rendered = {};
   function route(){
     let v = location.hash.slice(1);
@@ -129,6 +133,7 @@ import { loadAllData } from './core/data.js';
     if (v === 'monitor') { if (!rendered.monitor) { renderTelemetry(); drawCoMap(); rendered.monitor = true; } renderPanel(); }
     if (v === 'territorios') { if (!rendered.terr) { renderCityList(); rendered.terr = true; } renderDash(); }
     if (v === 'alertas') { renderAlerts(true); }
+    if (v === 'fuentes') { if (!rendered.fuentes) { renderFuentes(); rendered.fuentes = true; } }
     window.scrollTo(0,0);
   }
   addEventListener('hashchange', route);
@@ -156,10 +161,14 @@ import { loadAllData } from './core/data.js';
     const c = CITY_BY_ALERT[a.ciudad];
     const long = (a.texto || '').length > 230 || (a.texto || '').split('\n').length > 4;
     const loc = a.ubicacion ? `<div class="loc-r">${PIN}<span>${esc(cap(a.ubicacion))}</span></div>` : '';
+    const fuenteX = data.fuentesMap[a.fuente];
+    const fuenteDisplay = fuenteX
+      ? `<a href="${esc(fuenteX.url)}" target="_blank" rel="noopener noreferrer" class="src-link">${esc(a.fuente)}</a>`
+      : esc(a.fuente);
     return `<article class="card ficha${r ? ' is-read' : ''}" data-aid="${a.id}">
-    <div class="r1"><span class="tag p-${esc(a.prioridad)}">${esc(a.prioridad)}</span><span class="tag st ${stClass(a.estado_temporal)}">${esc(a.estado_temporal)}</span>
+    <div class="r1"><span class="tag p-${esc(a.prioridad)}">${esc(a.prioridad)}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(a.estado_mostrado)}</span>
       <time datetime="${a.fecha}"><span class="unread-dot" aria-hidden="true"></span>${fDateTime(a._t)}</time></div>
-    <div class="who"><b><span class="c">${esc(c ? c.nombre_en_alertas : a.ciudad)}</span> · ${esc(a.fuente)}</b><small>${esc(a.tipo_fuente)}</small></div>
+    <div class="who"><b><span class="c">${esc(c ? c.nombre_en_alertas : a.ciudad)}</span> · ${fuenteDisplay}</b><small>${esc(a.tipo_fuente)}</small></div>
     <div class="cls"><span class="path">${esc(a.familia)}<i>›</i>${esc(a.clase)}</span>${a.subtipos?.length ? `<span>${a.subtipos.map(esc).join(' · ')}</span>` : ''}</div>
     ${loc}
     <div class="txt${full ? '' : ' clamp'}">${esc((a.texto || '').trim())}</div>
@@ -255,15 +264,14 @@ import { loadAllData } from './core/data.js';
     const spark = `<svg class="spark" width="${perDay.length*(bw+gap)}" height="30" aria-hidden="true">${perDay.map((v,i) => `<rect x="${i*(bw+gap)}" y="${30 - Math.max(1, v/mx*28)}" width="${bw}" height="${Math.max(1, v/mx*28)}" fill="${i >= perDay.length - 7 ? '#DCCBFF' : '#4B3D7E'}"/>`).join('')}</svg>`;
     const wk = ALERTAS.filter(a => a._t >= SEMANA && a._t <= DATA_HASTA);
     const alta = wk.filter(a => a.prioridad === 'Alta').length;
-    const curso = wk.filter(a => a.estado_temporal === 'Alerta en curso').length;
+    const vigentes = wk.filter(a => a.vigente).length;
     const last = ALERTAS[0];
-    const fuentes = new Set(ALERTAS.map(a => a.fuente)).size;
     const C = '<span class="corner tl"></span><span class="corner br"></span>';
     $('#telemetry').innerHTML = `
     <div class="card tm">${C}<span class="l">Alertas en el periodo</span><span class="v glow">${fmt(ALERTAS.length)}</span><span class="s">${fDate(new Date(MIN_D+'T12:00:00')).slice(0,-5)} a ${fDate(new Date(MAX_D+'T12:00:00'))}</span>${spark}</div>
-    <div class="card tm">${C}<span class="l"><i class="led p-Alta blink" aria-hidden="true"></i>Prioridad alta, 7 días al ${fDate(DATA_HASTA).slice(0,-5)}</span><span class="v">${fmt(alta)}<span class="s">de ${fmt(wk.length)}</span></span><span class="s">${fmt(curso)} marcadas como alerta en curso</span></div>
+    <div class="card tm">${C}<span class="l"><i class="led p-Alta blink" aria-hidden="true"></i>Prioridad alta, 7 días al ${fDate(DATA_HASTA).slice(0,-5)}</span><span class="v">${fmt(alta)}<span class="s">de ${fmt(wk.length)}</span></span><span class="s">${fmt(vigentes)} vigentes ahora</span></div>
     <div class="card tm">${C}<span class="l">Última alerta recibida</span><span class="v">${pad(last._t.getHours())}:${pad(last._t.getMinutes())}<span class="s">${fDate(last._t)}</span></span><span class="s">${esc(last.ciudad)} · ${esc(last.fuente)}</span></div>
-    <div class="card tm">${C}<span class="l">Fuentes monitoreadas</span><span class="v">${fmt(fuentes)}</span><span class="s">Cuentas de X en 4 ciudades</span></div>`;
+    <div class="card tm">${C}<span class="l">Fuentes monitoreadas</span><span class="v">38</span><span class="s">26 cuentas de X, 12 estadísticas y georreferencia</span></div>`;
   }
   function selectMonCity(id){
     monCity = id;
@@ -289,9 +297,9 @@ import { loadAllData } from './core/data.js';
     <div class="panel-list">
       <h3 class="eyebrow">Últimas alertas</h3>
       ${list.map(a => `<div class="mini${leidas.has(a.id) ? ' is-read' : ''}" data-aid="${a.id}">
-        <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.estado_temporal === 'Alerta en curso' ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateTime(a._t).replace(' 2026','')}</span></div>
+        <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.vigente ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateTime(a._t).replace(' 2026','')}</span></div>
         <div class="cls"><b>${esc(a.familia)}</b> › ${esc(a.clase)}${a.subtipos?.length ? ` · ${a.subtipos.map(esc).join(', ')}` : ''}</div>
-        <div class="tags"><span class="tag p-${esc(a.prioridad)}">${esc(a.prioridad)}</span><span class="tag st ${stClass(a.estado_temporal)}">${esc(a.estado_temporal)}</span>
+        <div class="tags"><span class="tag p-${esc(a.prioridad)}">${esc(a.prioridad)}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(a.estado_mostrado)}</span>
           <button class="link-btn" data-open="${a.id}">Ver más<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       </div>`).join('')}
     </div>
@@ -322,7 +330,11 @@ import { loadAllData } from './core/data.js';
     const has = !!(D && D.kpis_por_mes && Object.keys(D.kpis_por_mes).length);
     const MR = has ? mesRef(D) : null;
     const lastA = alertsOf(terrCity)[0];
-    const upd = has ? `Última actualización de los datos: <span class="mono" style="color:var(--text)">${mLong(ultimoMes(D))}</span> · ${esc(D.meta.fuente)}`
+    const fDel = data.fuentesDelitos[terrCity];
+    const fuenteLabel = fDel
+      ? `<a href="${esc(fDel.url)}" target="_blank" rel="noopener noreferrer">${esc(fDel.entidad)}</a>`
+      : esc(D?.meta?.fuente || '');
+    const upd = has ? `Última actualización de los datos: <span class="mono" style="color:var(--text)">${mLong(ultimoMes(D))}</span>, ${fuenteLabel}`
                     : `Última alerta recibida: <span class="mono" style="color:var(--text)">${lastA ? fDateTime(lastA._t) : 'sin alertas'}</span>`;
     const obs = ALERTAS_DATA.meta.ultima_obstruccion_vial_por_ciudad[c.nombre_en_alertas];
     const obsD = obs ? new Date(obs) : null;
@@ -361,7 +373,7 @@ import { loadAllData } from './core/data.js';
         ${D.meta.meses_disponibles[0] < TENDENCIA_RECIENTE_DESDE ? `<div class="chips" id="rangeChips" role="group" aria-label="Periodo"><button class="chip" data-range="reciente" aria-pressed="${trendRange === 'reciente'}">Desde ${TENDENCIA_RECIENTE_DESDE.slice(0,4)}</button><button class="chip" data-range="completa" aria-pressed="${trendRange === 'completa'}">Desde ${D.meta.meses_disponibles[0].slice(0,4)}</button></div>` : ''}
         <div class="chips" id="seriesChips">${DELITOS.map(k => `<button class="chip" data-series="${k}" aria-pressed="${activeSeries.has(k)}"><i class="sw" style="background:${COLOR_DELITO[k]}"></i>${ETQ[k]}</button>`).join('')}</div></div></div>
       <div class="trend-body" id="trendBody"></div>
-      <div class="card-f"><span class="hollow"><i></i> Mes parcial en la fuente</span><span>Fuente: ${esc(D.meta.fuente)}</span></div></div>`
+      <div class="card-f"><span class="hollow"><i></i> Mes parcial en la fuente</span><span>Fuente: ${fuenteLabel}</span></div></div>`
       : `<div class="card pending" style="min-height:360px;display:flex;flex-direction:column"><div class="card-h"><h3>Tendencia de criminalidad</h3></div><div class="pend-body" style="flex:1"><div class="pending-msg">${PEND_TXT}</div></div></div>`;
 
     let terr = '';
@@ -568,11 +580,12 @@ import { loadAllData } from './core/data.js';
 
   // ── ALERTAS ───────────────────────────────────────────────────────────────
   const PRIOS = ['Alta','Media','Baja'];
-  const ESTADOS = ['Alerta en curso','Alerta anticipada','Actualización o cierre','Informe'];
+  const ESTADOS = ['Alerta en curso','Alerta anticipada','Alerta pasada','Actualización o cierre','Informe'];
+  const ESTADO_LABEL = { 'Alerta en curso':'En curso', 'Alerta anticipada':'Anticipada', 'Alerta pasada':'Pasada', 'Actualización o cierre':'Actualización', 'Informe':'Informe' };
   const MIN_D = ALERTAS_DATA.meta.desde, MAX_D = ALERTAS_DATA.meta.hasta;
   const F = { desde:MIN_D, hasta:MAX_D, cities:new Set(), fam:'', cla:'', sub:'', prio:new Set(), est:new Set() };
-  let shown = 24, filtered = [];
-  function resetFilters(){ Object.assign(F, { desde:MIN_D, hasta:MAX_D, cities:new Set(), fam:'', cla:'', sub:'', prio:new Set(), est:new Set() }); }
+  let vigFilter = 'todas', shown = 24, filtered = [];
+  function resetFilters(){ vigFilter = 'todas'; Object.assign(F, { desde:MIN_D, hasta:MAX_D, cities:new Set(), fam:'', cla:'', sub:'', prio:new Set(), est:new Set() }); }
   function chipRow(el, items, set, label = x => x){
     el.innerHTML = items.map(v => `<button class="chip" data-v="${esc(v)}" aria-pressed="${set.has(v)}">${esc(label(v))}</button>`).join('');
   }
@@ -592,19 +605,21 @@ import { loadAllData } from './core/data.js';
     $('#fSub').innerHTML = opt(subs, F.sub, 'Todos los subtipos');
     chipRow($('#fCity'), ORDEN.map(id => CITY[id].nombre_en_alertas), F.cities);
     chipRow($('#fPri'), PRIOS, F.prio);
-    chipRow($('#fEst'), ESTADOS, F.est);
+    chipRow($('#fEst'), ESTADOS, F.est, v => ESTADO_LABEL[v] || v);
+    $('#fVig').innerHTML = [['todas','Todas'],['vigentes','Vigentes']].map(([v,l]) => `<button class="chip" data-vig="${v}" aria-pressed="${vigFilter === v}">${l}</button>`).join('');
   }
   function applyFilters(){
     const d0 = F.desde || MIN_D, d1 = F.hasta || MAX_D;
     filtered = ALERTAS.filter(a => {
       const day = a.fecha.slice(0, 10);
       if (day < d0 || day > d1) return false;
+      if (vigFilter === 'vigentes' && !a.vigente) return false;
       if (F.cities.size && !F.cities.has(a.ciudad)) return false;
       if (F.fam && a.familia !== F.fam) return false;
       if (F.cla && a.clase !== F.cla) return false;
       if (F.sub && !(a.subtipos || []).includes(F.sub)) return false;
       if (F.prio.size && !F.prio.has(a.prioridad)) return false;
-      if (F.est.size && !F.est.has(a.estado_temporal)) return false;
+      if (F.est.size && !F.est.has(a.estado_mostrado)) return false;
       return true;
     });
   }
@@ -637,7 +652,39 @@ import { loadAllData } from './core/data.js';
     const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v;
     if (F[key].has(v)) F[key].delete(v); else F[key].add(v); onFilter();
   }));
+  $('#fVig').addEventListener('click', e => {
+    const b = e.target.closest('[data-vig]'); if (!b) return;
+    vigFilter = b.dataset.vig; onFilter();
+  });
   $('#fClear').onclick = () => { resetFilters(); onFilter(); };
+
+  // ── FUENTES ───────────────────────────────────────────────────────────────
+  function renderFuentes(){
+    const ciudadNombres = { bogota:'Bogotá', medellin:'Medellín', cali:'Cali', bucaramanga:'Bucaramanga' };
+    const tipoLabel = { x:'Cuentas de X', estadisticas:'Estadísticas', georreferencia:'Georreferencia' };
+    const usadaLabel = { alertas:'Alertas', territorios_delitos:'Territorios, delitos', territorios_rankings:'Territorios, rankings', territorios_mapa:'Territorios, mapa' };
+    const metodologia = `<div class="card fu-meta">
+      <h3>Metodología</h3>
+      <p>Las alertas de X se clasifican en familia, clase y subtipo con una prioridad asignada. Los datos de delitos provienen de fuentes oficiales con su fecha de corte publicada. Los meses con datos incompletos en la fuente se marcan como parciales.</p>
+    </div>`;
+    const sections = ORDEN.map(cid => {
+      const ff = data.fuentes.filter(f => f.ciudad === cid);
+      const grupos = ['x','estadisticas','georreferencia'].map(tipo => {
+        const items = ff.filter(f => f.tipo === tipo && f.usada_en.length > 0);
+        if (!items.length) return '';
+        return `<div class="fu-grupo">
+          <span class="eyebrow">${tipoLabel[tipo]}</span>
+          <div class="fu-list">${items.map(f => `<div class="fu-row">
+            <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" class="fu-nombre">${esc(f.entidad)}</a>
+            <span class="fu-usa">${esc(f.usada_en.map(u => usadaLabel[u] || u).join(', '))}</span>
+          </div>`).join('')}</div>
+        </div>`;
+      }).join('');
+      if (!grupos.trim()) return '';
+      return `<div class="card fu-ciudad"><h3>${ciudadNombres[cid]}</h3>${grupos}</div>`;
+    }).join('');
+    $('#fuentesContent').innerHTML = metodologia + `<div class="fu-grid">${sections}</div>`;
+  }
 
   // ── Inicio ────────────────────────────────────────────────────────────────
   let rz;

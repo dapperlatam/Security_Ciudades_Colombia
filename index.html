@@ -16,7 +16,7 @@
   <div class="hdr-right">
     <div class="status">
       <span class="live"><span class="dot" aria-hidden="true"></span><span class="txt">Monitoreo activo</span></span>
-      <span class="hdr-last">Última alerta · <span id="lastAlert"></span></span>
+      <span class="hdr-last">Datos al <span id="lastAlert"></span></span>
     </div>
     <div class="profile" aria-label="Sesión iniciada: Wendy Sánchez">
       <span class="avatar" aria-hidden="true">WS</span>
@@ -46,6 +46,10 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4.2M12 17h.01"/></svg>
       Alertas
       <span class="badge" id="navBadge" aria-label="alertas sin leer"></span>
+    </a>
+    <a href="#fuentes" data-nav="fuentes">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h8"/></svg>
+      Fuentes
     </a>
   </div>
   <div class="drawer-foot">Bogotá · Medellín · Cali · Bucaramanga</div>
@@ -87,7 +91,7 @@
   <!-- ALERTAS -->
   <section data-view="alertas" aria-labelledby="h-al">
     <div class="view-head">
-      <div><div class="eyebrow">Fichas de lectura · fuente: cuentas de X</div><h1 id="h-al">Alertas</h1></div>
+      <div><div class="eyebrow">Fichas de lectura de <a href="#fuentes" class="eyebrow-link">26 cuentas oficiales y de medios en X</a></div><h1 id="h-al">Alertas</h1></div>
     </div>
     <div class="filters" id="filters">
       <div class="f-grid">
@@ -101,11 +105,20 @@
         <div class="f-group"><span>Ciudad</span><div class="chips" id="fCity"></div></div>
         <div class="f-group"><span>Prioridad</span><div class="chips" id="fPri"></div></div>
         <div class="f-group"><span>Estado temporal</span><div class="chips" id="fEst"></div></div>
+        <div class="f-group"><span>Vigencia</span><div class="chips" id="fVig"></div></div>
         <div class="counter"><span id="aCount"></span><button class="btn" id="fClear">Limpiar filtros</button></div>
       </div>
     </div>
     <div class="agrid" id="agrid"></div>
     <div class="more"><button class="btn btn-primary" id="moreBtn">Cargar más</button></div>
+  </section>
+
+  <!-- FUENTES -->
+  <section data-view="fuentes" aria-labelledby="h-fu">
+    <div class="view-head">
+      <div><div class="eyebrow">Metodología y transparencia</div><h1 id="h-fu">Fuentes</h1></div>
+    </div>
+    <div id="fuentesContent"></div>
   </section>
 </main>
 
