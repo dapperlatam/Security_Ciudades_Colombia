@@ -3,8 +3,12 @@
 // Carga los datos vía fetch y luego inicializa toda la lógica original.
 
 import { loadAllData } from './core/data.js';
+import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt, fmtPct, mShort, mAxis, mLong } from './core/i18n.js';
 
 (async () => {
+  // ── Idioma ────────────────────────────────────────────────────────────────
+  initLang();
+
   // ── Cargar datos ──────────────────────────────────────────────────────────
   const data = await loadAllData();
 
@@ -38,11 +42,10 @@ import { loadAllData } from './core/data.js';
     { clave:'sexo', titulo:'Sexo', tipo:'barras', orden_fijo:false } ];
   const GEO_TERRITORIAL = { bogota: GEO_BOGOTA, medellin: GEO_MEDELLIN };
   const DELITOS = ['hurto_vehiculos','hurto_motos','extorsion'];
-  const ETQ = { hurto_vehiculos:'Hurto de vehículos', hurto_motos:'Hurto de motos', extorsion:'Extorsión' };
+  const etq = k => tVal('delito', k);
   const COLOR_DELITO = { hurto_vehiculos:'#C9B2FF', hurto_motos:'#D2B378', extorsion:'#B4F55A' };
   const ESCALA = ['#2A2140','#4D3A7A','#7E62C2','#C9B2FF'];
-  const MES_C = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  // MES_C / MES_L → t('months.short') / t('months.long') vía i18n
   const ALERTAS = ALERTAS_DATA.alertas.slice().sort((a,b) => b.fecha.localeCompare(a.fecha));
   ALERTAS.forEach(a => { a._t = new Date(a.fecha); });
   const BY_ID = new Map(ALERTAS.map(a => [a.id, a]));
@@ -54,25 +57,18 @@ import { loadAllData } from './core/data.js';
   // ── Utilidades ────────────────────────────────────────────────────────────
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmt = n => Number(n).toLocaleString('es-CO');
-  const fmtPct = (n, d=1) => Number(n).toLocaleString('es-CO', {minimumFractionDigits:d, maximumFractionDigits:d});
   const pad = n => String(n).padStart(2,'0');
-  const fDate = d => `${d.getDate()} ${MES_C[d.getMonth()]} ${d.getFullYear()}`;
-  const fDateTime = d => `${fDate(d)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const mParts = m => { const [y,mm] = m.split('-').map(Number); return [y, mm-1]; };
-  const mShort = m => { const [y,i] = mParts(m); return `${MES_C[i]} ${y}`; };
-  const mAxis = m => { const [y,i] = mParts(m); return `${MES_C[i]} ${String(y).slice(2)}`; };
-  const mLong = m => { const [y,i] = mParts(m); return `${MES_L[i]} ${y}`; };
   const mPrevYear = m => { const [y,i] = mParts(m); return `${y-1}-${pad(i+1)}`; };
   const mDate = m => { const [y,i] = mParts(m); return new Date(y, i, 1); };
   function rel(d){
     const min = Math.round((REF - d) / 60000);
-    if (min < 1) return 'ahora';
-    if (min < 60) return `hace ${min} min`;
+    if (min < 1) return t('common.now');
+    if (min < 60) return t('common.min_ago', {n: min});
     const h = Math.floor(min / 60);
-    if (h < 24) return `hace ${h} h`;
+    if (h < 24) return t('common.hours_ago', {n: h});
     const dd = Math.floor(h / 24);
-    if (dd < 7) return `hace ${dd} d`;
+    if (dd < 7) return t('common.days_ago', {n: dd});
     return fDate(d);
   }
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -90,7 +86,7 @@ import { loadAllData } from './core/data.js';
   const hideTT = () => tt.classList.remove('on');
   const DATA_HASTA = REF;                                          // fecha de referencia única
   const SEMANA = new Date(DATA_HASTA.getTime() - 7*864e5);         // ventana de 7 días que termina en la última alerta
-  const SEMANA_TXT = `${fDate(SEMANA).slice(0,-5)} al ${fDate(DATA_HASTA).slice(0,-5)}`;
+  const semana_txt = () => `${fDateShort(SEMANA)} ${t('common.to')} ${fDateShort(DATA_HASTA)}`;
   const alertsOf = cid => ALERTAS.filter(a => CITY_BY_ALERT[a.ciudad]?.id === cid);
   const count7 = cid => alertsOf(cid).filter(a => a._t >= SEMANA && a._t <= DATA_HASTA).length;
   const unreadOf = cid => alertsOf(cid).filter(a => !leidas.has(a.id)).length;
@@ -103,7 +99,7 @@ import { loadAllData } from './core/data.js';
   $('#lastAlert').textContent = fDateTime(REF);
   $('#footDate').textContent = fDateTime(REF);
   const cfg = data.config;
-  document.querySelector('.profile').setAttribute('aria-label', `Sesión iniciada: ${cfg.usuario.nombre}`);
+  document.querySelector('.profile').setAttribute('aria-label', t('hdr.session_aria', {name: cfg.usuario.nombre}));
   document.querySelector('.avatar').textContent = cfg.usuario.iniciales;
   document.querySelector('.who b').textContent = cfg.usuario.nombre;
   document.querySelector('.who small').textContent = cfg.usuario.rol;
@@ -120,6 +116,23 @@ import { loadAllData } from './core/data.js';
   scrim.onclick = () => setMenu(false);
   drawer.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) closeSheet(); else if (drawer.classList.contains('on')) setMenu(false); } });
+
+  // ── Idioma ────────────────────────────────────────────────────────────────
+  function applyI18nDOM(){
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('.lang-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang())));
+    $('#lastAlert').textContent = fDateTime(REF);
+    $('#footDate').textContent = fDateTime(REF);
+  }
+  function changeLang(l){
+    setLang(l);
+    rendered = {};
+    d3.select('#coMap > svg').remove();
+    applyI18nDOM();
+    route();
+  }
+  document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => changeLang(btn.dataset.lang)));
 
   // ── Navegación ────────────────────────────────────────────────────────────
   const VIEWS = ['monitor','territorios','alertas','fuentes'];
@@ -144,7 +157,7 @@ import { loadAllData } from './core/data.js';
     const r = leidas.has(id);
     document.querySelectorAll(`[data-aid="${id}"]`).forEach(el => {
       el.classList.toggle('is-read', r);
-      const b = el.querySelector('.read-btn'); if (b) { b.textContent = r ? 'Marcar como no leída' : 'Marcar como leída'; b.setAttribute('aria-pressed', String(r)); }
+      const b = el.querySelector('.read-btn'); if (b) { b.textContent = r ? t('al.mark_unread') : t('al.mark_read'); b.setAttribute('aria-pressed', String(r)); }
     });
     updateCounts();
   }
@@ -165,25 +178,32 @@ import { loadAllData } from './core/data.js';
     const fuenteDisplay = fuenteX
       ? `<a href="${esc(fuenteX.url)}" target="_blank" rel="noopener noreferrer" class="src-link">${esc(a.fuente)}</a>`
       : esc(a.fuente);
+    const priLabel = tVal('prioridad', a.prioridad);
+    const estLabel = tVal('estado', a.estado_mostrado);
+    const famLabel = tVal('familia', a.familia);
+    const claLabel = tVal('clase', a.clase);
+    const subLabels = a.subtipos?.length ? a.subtipos.map(s => tVal('subtipo', s)).join(', ') : '';
+    const origLabel = t('al.original_text_label');
     return `<article class="card ficha${r ? ' is-read' : ''}" data-aid="${a.id}">
-    <div class="r1"><span class="tag p-${esc(a.prioridad)}">${esc(a.prioridad)}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(a.estado_mostrado)}</span>
+    <div class="r1"><span class="tag p-${esc(a.prioridad)}">${esc(priLabel)}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(estLabel)}</span>
       <time datetime="${a.fecha}"><span class="unread-dot" aria-hidden="true"></span>${fDateTime(a._t)}</time></div>
-    <div class="who"><b><span class="c">${esc(c ? c.nombre_en_alertas : a.ciudad)}</span> · ${fuenteDisplay}</b><small>${esc(a.tipo_fuente)}</small></div>
-    <div class="cls"><span class="path">${esc(a.familia)}<i>›</i>${esc(a.clase)}</span>${a.subtipos?.length ? `<span>${a.subtipos.map(esc).join(' · ')}</span>` : ''}</div>
+    <div class="who"><b><span class="c">${esc(c ? c.nombre_en_alertas : a.ciudad)}</span> · ${fuenteDisplay}</b><small>${esc(tVal('tipo_fuente', a.tipo_fuente))}</small></div>
+    <div class="cls"><span class="path">${esc(famLabel)}<i>›</i>${esc(claLabel)}</span>${subLabels ? `<span>${esc(subLabels)}</span>` : ''}</div>
     ${loc}
+    ${origLabel ? `<div class="original-label">${esc(origLabel)}</div>` : ''}
     <div class="txt${full ? '' : ' clamp'}">${esc((a.texto || '').trim())}</div>
-    ${!full && long ? `<button class="link-btn expand" data-exp="${a.id}" aria-expanded="false">Ver completo</button>` : ''}
+    ${!full && long ? `<button class="link-btn expand" data-exp="${a.id}" aria-expanded="false">${t('al.expand')}</button>` : ''}
     <div class="ft">
-      <a class="btn" href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">${EXT} Abrir en X</a>
-      <button class="btn read-btn" data-read="${a.id}" aria-pressed="${r}">${r ? 'Marcar como no leída' : 'Marcar como leída'}</button>
-      ${a.publicaciones_del_evento > 1 ? `<span class="pubs">${a.publicaciones_del_evento} publicaciones</span>` : ''}
+      <a class="btn" href="${esc(a.enlace)}" target="_blank" rel="noopener noreferrer">${EXT} ${t('al.open_x')}</a>
+      <button class="btn read-btn" data-read="${a.id}" aria-pressed="${r}">${r ? t('al.mark_unread') : t('al.mark_read')}</button>
+      ${a.publicaciones_del_evento > 1 ? `<span class="pubs">${t('al.pubs', {n: a.publicaciones_del_evento})}</span>` : ''}
     </div>
   </article>`;
   }
   document.addEventListener('click', e => {
     const rb = e.target.closest('[data-read]'); if (rb) { toggleRead(rb.dataset.read); return; }
     const ex = e.target.closest('[data-exp]');
-    if (ex) { const t = ex.closest('.ficha').querySelector('.txt'); const open = t.classList.toggle('clamp'); ex.textContent = open ? 'Ver completo' : 'Ver menos'; ex.setAttribute('aria-expanded', String(!open)); return; }
+    if (ex) { const txtEl = ex.closest('.ficha').querySelector('.txt'); const open = txtEl.classList.toggle('clamp'); ex.textContent = open ? t('al.expand') : t('al.collapse'); ex.setAttribute('aria-expanded', String(!open)); return; }
     const vm = e.target.closest('[data-open]'); if (vm) { openSheet(vm.dataset.open, vm); return; }
   });
   let sheetOpener = null;
@@ -215,13 +235,14 @@ import { loadAllData } from './core/data.js';
     return mapG(obj);
   }
   function drawCoMap(){
+    d3.select('#coMap > svg').remove();
     const box = $('#coMap');
     const W = 900, H = 1000;
     const mpios = toLonLat(topojson.feature(GEO_COLOMBIA, GEO_COLOMBIA.objects.mpios));
     const mainland = { type:'FeatureCollection', features: mpios.features.filter(f => !/SAN ANDRES|ARCHIPIELAGO/.test(norm(f.properties.dpt))) };
     const proj = d3.geoIdentity().reflectY(true).fitExtent([[30,30],[W-30,H-30]], mainland);
     const path = d3.geoPath(proj);
-    const svg = d3.select(box).insert('svg', ':first-child').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio','xMidYMid meet').style('overflow','hidden').attr('role','img').attr('aria-label','Mapa de Colombia con las cuatro ciudades monitoreadas');
+    const svg = d3.select(box).insert('svg', ':first-child').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio','xMidYMid meet').style('overflow','hidden').attr('role','img').attr('aria-label', t('monitor.map_aria'));
     svg.append('g').selectAll('path').data(mainland.features).join('path').attr('class','mpio').attr('d', path);
     svg.append('path').datum(toLonLat(topojson.mesh(GEO_COLOMBIA, GEO_COLOMBIA.objects.mpios, (a,b) => a !== b))).attr('class','mpio-b').attr('d', path);
     svg.append('path').datum(toLonLat(topojson.mesh(GEO_COLOMBIA, GEO_COLOMBIA.objects.depts, (a,b) => a !== b))).attr('class','dept-b').attr('d', path);
@@ -239,20 +260,20 @@ import { loadAllData } from './core/data.js';
       .attr('class', d => 'city-g' + (d.c.id === monCity ? ' sel' : ''))
       .attr('transform', d => { const [x,y] = path.centroid(d.f); return `translate(${x},${y})`; })
       .attr('tabindex', 0).attr('role','button')
-      .attr('aria-label', d => `${d.c.nombre}, ${count7(d.c.id)} alertas del ${SEMANA_TXT}`);
+      .attr('aria-label', d => t('monitor.city_aria', {name: d.c.nombre, count: count7(d.c.id), range: semana_txt()}));
     g.append('circle').attr('class','halo').attr('r', d => r7(count7(d.c.id)));
     g.append('circle').attr('class','ring').attr('r', d => r7(count7(d.c.id)) * .55);
     g.append('circle').attr('class','ring r2').attr('r', d => r7(count7(d.c.id)) * .55);
     g.append('path').attr('class','xh').attr('d', d => { const R = r7(count7(d.c.id)) + 8; return `M${-R},0h${R-9}M9,0h${R-9}M0,${-R}v${R-9}M0,9v${R-9}`; });
     g.append('circle').attr('class','core').attr('r', 5.5);
     g.append('text').attr('x', d => labelSide[d.c.id] === 'left' ? -(r7(count7(d.c.id)) + 8) : r7(count7(d.c.id)) + 8).attr('y', -1).attr('text-anchor', d => labelSide[d.c.id] === 'left' ? 'end' : 'start').text(d => d.c.nombre);
-    g.append('text').attr('class','sub').attr('x', d => labelSide[d.c.id] === 'left' ? -(r7(count7(d.c.id)) + 8) : r7(count7(d.c.id)) + 8).attr('y', 18).attr('text-anchor', d => labelSide[d.c.id] === 'left' ? 'end' : 'start').text(d => `${count7(d.c.id)} alertas · 7 días`);
-    g.on('mousemove', (ev, d) => showTT(`<b>${esc(d.c.nombre)}</b><div class="r">Alertas del ${SEMANA_TXT} <span>${fmt(count7(d.c.id))}</span></div>`, ev))
+    g.append('text').attr('class','sub').attr('x', d => labelSide[d.c.id] === 'left' ? -(r7(count7(d.c.id)) + 8) : r7(count7(d.c.id)) + 8).attr('y', 18).attr('text-anchor', d => labelSide[d.c.id] === 'left' ? 'end' : 'start').text(d => t('monitor.city_sub', {count: count7(d.c.id)}));
+    g.on('mousemove', (ev, d) => showTT(`<b>${esc(d.c.nombre)}</b><div class="r">${t('monitor.tt_alerts', {range: semana_txt()})} <span>${fmt(count7(d.c.id))}</span></div>`, ev))
      .on('mouseleave', hideTT)
      .on('click', (ev, d) => selectMonCity(d.c.id))
      .on('keydown', (ev, d) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectMonCity(d.c.id); } });
     polys.selectAll('path').style('cursor','pointer')
-     .on('mousemove', (ev, d) => showTT(`<b>${esc(d.c.nombre)}</b><div class="r">Alertas del ${SEMANA_TXT} <span>${fmt(count7(d.c.id))}</span></div>`, ev))
+     .on('mousemove', (ev, d) => showTT(`<b>${esc(d.c.nombre)}</b><div class="r">${t('monitor.tt_alerts', {range: semana_txt()})} <span>${fmt(count7(d.c.id))}</span></div>`, ev))
      .on('mouseleave', hideTT).on('click', (ev, d) => selectMonCity(d.c.id));
   }
   const CITY_LL = {};
@@ -268,10 +289,10 @@ import { loadAllData } from './core/data.js';
     const last = ALERTAS[0];
     const C = '<span class="corner tl"></span><span class="corner br"></span>';
     $('#telemetry').innerHTML = `
-    <div class="card tm">${C}<span class="l">Alertas en el periodo</span><span class="v glow">${fmt(ALERTAS.length)}</span><span class="s">${fDate(new Date(MIN_D+'T12:00:00')).slice(0,-5)} a ${fDate(new Date(MAX_D+'T12:00:00'))}</span>${spark}</div>
-    <div class="card tm">${C}<span class="l"><i class="led p-Alta blink" aria-hidden="true"></i>Prioridad alta, 7 días al ${fDate(DATA_HASTA).slice(0,-5)}</span><span class="v">${fmt(alta)}<span class="s">de ${fmt(wk.length)}</span></span><span class="s">${fmt(vigentes)} vigentes ahora</span></div>
-    <div class="card tm">${C}<span class="l">Última alerta recibida</span><span class="v">${pad(last._t.getHours())}:${pad(last._t.getMinutes())}<span class="s">${fDate(last._t)}</span></span><span class="s">${esc(last.ciudad)} · ${esc(last.fuente)}</span></div>
-    <div class="card tm">${C}<span class="l">Fuentes monitoreadas</span><span class="v">38</span><span class="s">26 cuentas de X, 12 estadísticas y georreferencia</span></div>`;
+    <div class="card tm">${C}<span class="l">${t('tel.period')}</span><span class="v glow">${fmt(ALERTAS.length)}</span><span class="s">${fDateShort(new Date(MIN_D+'T12:00:00'))} ${t('common.to')} ${fDate(new Date(MAX_D+'T12:00:00'))}</span>${spark}</div>
+    <div class="card tm">${C}<span class="l"><i class="led p-Alta blink" aria-hidden="true"></i>${t('tel.highpri', {date: fDateShort(DATA_HASTA)})}</span><span class="v">${fmt(alta)}<span class="s">${t('tel.highpri_sub', {count: fmt(wk.length)})}</span></span><span class="s">${t('tel.active_now', {count: fmt(vigentes)})}</span></div>
+    <div class="card tm">${C}<span class="l">${t('tel.last_received')}</span><span class="v">${pad(last._t.getHours())}:${pad(last._t.getMinutes())}<span class="s">${fDate(last._t)}</span></span><span class="s">${esc(last.ciudad)} · ${esc(last.fuente)}</span></div>
+    <div class="card tm">${C}<span class="l">${t('tel.sources')}</span><span class="v">38</span><span class="s">${t('tel.sources_detail')}</span></div>`;
   }
   function selectMonCity(id){
     monCity = id;
@@ -281,29 +302,29 @@ import { loadAllData } from './core/data.js';
   function renderPanel(){
     const c = CITY[monCity];
     $('#mapSel').textContent = c.nombre;
-    $('#coords').innerHTML = `<b>${esc(c.nombre)}</b><br>${fCoord(CITY_LL[c.id])}<br>centro aproximado del municipio`;
+    $('#coords').innerHTML = `<b>${esc(c.nombre)}</b><br>${fCoord(CITY_LL[c.id])}<br>${t('monitor.city_coords')}`;
     const list = alertsOf(monCity).slice(0, 8);
     $('#monPanel').innerHTML = `
     <span class="corner tl"></span><span class="corner br"></span>
     <div class="panel-h">
-      <span class="eyebrow">Ciudad seleccionada</span>
+      <span class="eyebrow">${t('monitor.panel_eyebrow')}</span>
       <h2>${esc(c.nombre)}</h2>
-      <div class="row"><span>${esc(c.departamento)}</span><span class="live" style="font-size:12px"><span class="dot" aria-hidden="true"></span>Monitoreo activo</span></div>
+      <div class="row"><span>${esc(c.departamento)}</span><span class="live" style="font-size:12px"><span class="dot" aria-hidden="true"></span>${t('monitor.panel_live')}</span></div>
       <div class="stats">
-        <div class="stat"><b>${fmt(count7(monCity))}</b><span>Alertas, 7 días al ${fDate(DATA_HASTA).slice(0,-5)}</span></div>
-        <div class="stat"><b id="statUnread">${fmt(unreadOf(monCity))}</b><span>Sin leer en total</span></div>
+        <div class="stat"><b>${fmt(count7(monCity))}</b><span>${t('monitor.stat_7days', {date: fDateShort(DATA_HASTA)})}</span></div>
+        <div class="stat"><b id="statUnread">${fmt(unreadOf(monCity))}</b><span>${t('monitor.stat_unread')}</span></div>
       </div>
     </div>
     <div class="panel-list">
-      <h3 class="eyebrow">Últimas alertas</h3>
+      <h3 class="eyebrow">${t('monitor.latest_title')}</h3>
       ${list.map(a => `<div class="mini${leidas.has(a.id) ? ' is-read' : ''}" data-aid="${a.id}">
-        <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.vigente ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateTime(a._t).replace(' 2026','')}</span></div>
-        <div class="cls"><b>${esc(a.familia)}</b> › ${esc(a.clase)}${a.subtipos?.length ? ` · ${a.subtipos.map(esc).join(', ')}` : ''}</div>
-        <div class="tags"><span class="tag p-${esc(a.prioridad)}">${esc(a.prioridad)}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(a.estado_mostrado)}</span>
-          <button class="link-btn" data-open="${a.id}">Ver más<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+        <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.vigente ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateShort(a._t)}, ${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</span></div>
+        <div class="cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}${a.subtipos?.length ? ` · ${a.subtipos.map(s => esc(tVal('subtipo', s))).join(', ')}` : ''}</div>
+        <div class="tags"><span class="tag p-${esc(a.prioridad)}">${esc(tVal('prioridad', a.prioridad))}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(tVal('estado', a.estado_mostrado))}</span>
+          <button class="link-btn" data-open="${a.id}">${t('monitor.mini_see_more')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       </div>`).join('')}
     </div>
-    <div class="panel-f"><button class="link-btn" id="seeAll">Ver todas las alertas de la ciudad <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
+    <div class="panel-f"><button class="link-btn" id="seeAll">${t('monitor.see_all')} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
     $('#seeAll').onclick = () => { resetFilters(); F.cities = new Set([c.nombre_en_alertas]); syncFilterUI(); location.hash = 'alertas'; };
   }
 
@@ -320,9 +341,9 @@ import { loadAllData } from './core/data.js';
       $('#cityList').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.city === terrCity))); renderDash(); };
   }
   const monthOpts = (months, v) => months.map(m => `<option value="${m}"${m === v ? ' selected' : ''}>${mShort(m)}</option>`).join('');
-  const delitoOpts = v => DELITOS.map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${ETQ[k]}</option>`).join('');
+  const delitoOpts = v => DELITOS.map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${etq(k)}</option>`).join('');
   const inRange = (m, a, b) => m >= a && m <= b;
-  const PEND_TXT = 'Datos de delitos en proceso de carga';
+  const pend_txt = () => t('terr.pend_txt');
 
   function renderDash(){
     const c = CITY[terrCity];
@@ -334,62 +355,63 @@ import { loadAllData } from './core/data.js';
     const fuenteLabel = fDel
       ? `<a href="${esc(fDel.url)}" target="_blank" rel="noopener noreferrer">${esc(fDel.entidad)}</a>`
       : esc(D?.meta?.fuente || '');
-    const upd = has ? `Última actualización de los datos: <span class="mono" style="color:var(--text)">${mLong(ultimoMes(D))}</span>, ${fuenteLabel}`
-                    : `Última alerta recibida: <span class="mono" style="color:var(--text)">${lastA ? fDateTime(lastA._t) : 'sin alertas'}</span>`;
+    const upd = has ? `${t('terr.last_update')} <span class="mono" style="color:var(--text)">${mLong(ultimoMes(D))}</span>, ${fuenteLabel}`
+                    : `${t('terr.last_alert')} <span class="mono" style="color:var(--text)">${lastA ? fDateTime(lastA._t) : t('terr.no_alerts')}</span>`;
     const obs = ALERTAS_DATA.meta.ultima_obstruccion_vial_por_ciudad[c.nombre_en_alertas];
     const obsD = obs ? new Date(obs) : null;
     const kpiCards = DELITOS.map(k => {
-      if (!has) return `<div class="card kpi pending"><div class="k-h"><h3>${ETQ[k]}</h3></div><div class="pending-msg">${PEND_TXT}</div></div>`;
+      if (!has) return `<div class="card kpi pending"><div class="k-h"><h3>${etq(k)}</h3></div><div class="pending-msg">${pend_txt()}</div></div>`;
       const v = D.kpis_por_mes[MR]?.[k];
-      if (!v) return `<div class="card kpi pending"><div class="k-h"><h3>${ETQ[k]}</h3></div><div class="pending-msg">${PEND_TXT}</div></div>`;
+      if (!v) return `<div class="card kpi pending"><div class="k-h"><h3>${etq(k)}</h3></div><div class="pending-msg">${pend_txt()}</div></div>`;
       const prev = mPrevYear(MR);
       const prevParcial = (parcialesDe(D)[k] || []).includes(prev);
       const notas = [];
-      if (v.mes_parcial) notas.push(`${cap(mLong(MR))} parece incompleto en la fuente.`);
-      if (prevParcial) notas.push(`${cap(mLong(prev))} parece incompleto en la fuente.`);
-      if (!v.comparacion_confiable && !notas.length) notas.push('La fuente marca esta comparación como poco confiable.');
+      if (v.mes_parcial) notas.push(t('terr.kpi_month_incomplete', {month: cap(mLong(MR))}));
+      if (prevParcial) notas.push(t('terr.kpi_month_incomplete', {month: cap(mLong(prev))}));
+      if (!v.comparacion_confiable && !notas.length) notas.push(t('terr.kpi_unreliable_note'));
       const corte = D.meta.ultimo_dia_en_base?.[k];
       const corteD = corte ? new Date(corte + 'T12:00:00') : null;
       const corteAntes = corteD && corte.slice(0, 7) < MR;
-      if (corteAntes) notas.push(`La base de este delito llega solo hasta el ${fDate(corteD)}.`);
+      if (corteAntes) notas.push(t('terr.kpi_cutoff_note', {date: fDate(corteD)}));
       let varHTML;
-      if (v.var_pct == null) varHTML = `<span class="vs">Sin variación calculable · ${fmt(v.mismo_mes_anio_anterior)} casos en ${mLong(prev)}</span>`;
+      if (v.var_pct == null) varHTML = `<span class="vs">${t('terr.kpi_no_var', {prev_count: fmt(v.mismo_mes_anio_anterior), prev_month: mLong(prev)})}</span>`;
       else { const up = v.var_pct > 0, z = v.var_pct === 0;
         varHTML = `<span class="${z ? 'vs' : up ? 'up' : 'down'}">${z ? '=' : up ? '▲' : '▼'} ${z ? '' : up ? '+' : '−'}${fmtPct(Math.abs(v.var_pct))}%</span><span class="vs">vs ${mLong(prev)} (${fmt(v.mismo_mes_anio_anterior)})</span>`; }
-      const warn = (!v.comparacion_confiable || corteAntes) ? `<div class="warn">${WARN}<span>${!v.comparacion_confiable ? 'Comparación no confiable' : 'Datos incompletos'}</span></div>` : '';
-      return `<div class="card kpi${!v.comparacion_confiable ? ' kpi-warn' : ''}"><div class="k-h"><h3>${ETQ[k]}</h3>
-        ${notas.length ? `<button class="info" aria-label="Nota de calidad">${INFO}<span class="tip">${notas.map(esc).join(' ')}</span></button>` : ''}</div>
-      <div class="big"><b>${fmt(v.casos)}</b><span>${mShort(MR)}${v.mes_parcial ? ' · parcial' : ''}</span></div>
+      const warn = (!v.comparacion_confiable || corteAntes) ? `<div class="warn">${WARN}<span>${!v.comparacion_confiable ? t('terr.kpi_unreliable') : t('terr.kpi_incomplete')}</span></div>` : '';
+      return `<div class="card kpi${!v.comparacion_confiable ? ' kpi-warn' : ''}"><div class="k-h"><h3>${etq(k)}</h3>
+        ${notas.length ? `<button class="info" aria-label="${t('terr.kpi_quality_note')}">${INFO}<span class="tip">${notas.map(esc).join(' ')}</span></button>` : ''}</div>
+      <div class="big"><b>${fmt(v.casos)}</b><span>${mShort(MR)}${v.mes_parcial ? t('terr.kpi_partial') : ''}</span></div>
       <div class="var">${varHTML}</div>${warn}
-      <div class="k-f">Casos del mes${corteD ? ` · base hasta ${fDate(corteD)}` : ''}</div></div>`;
+      <div class="k-f">${t('terr.kpi_cases')}${corteD ? t('terr.kpi_cutoff', {date: fDate(corteD)}) : ''}</div></div>`;
     }).join('');
-    const obsCard = `<div class="card kpi"><div class="k-h"><h3>Última obstrucción vial</h3></div>
-      ${obsD ? `<div><div class="when">${fDateTime(obsD)}</div><div class="rel">${rel(obsD)}</div></div>` : `<div class="pending-msg">Sin eventos registrados</div>`}
-      <div class="k-f">Según alertas de redes</div></div>`;
+    const obsCard = `<div class="card kpi"><div class="k-h"><h3>${t('terr.vial_title')}</h3></div>
+      ${obsD ? `<div><div class="when">${fDateTime(obsD)}</div><div class="rel">${rel(obsD)}</div></div>` : `<div class="pending-msg">${t('terr.vial_none')}</div>`}
+      <div class="k-f">${t('terr.vial_footer')}</div></div>`;
 
     const trend = has ? `<div class="card" id="trendCard">
-      <div class="card-h"><h3>Tendencia de criminalidad</h3>
+      <div class="card-h"><h3>${t('terr.trend_title')}</h3>
         <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
-        ${D.meta.meses_disponibles[0] < TENDENCIA_RECIENTE_DESDE ? `<div class="chips" id="rangeChips" role="group" aria-label="Periodo"><button class="chip" data-range="reciente" aria-pressed="${trendRange === 'reciente'}">Desde ${TENDENCIA_RECIENTE_DESDE.slice(0,4)}</button><button class="chip" data-range="completa" aria-pressed="${trendRange === 'completa'}">Desde ${D.meta.meses_disponibles[0].slice(0,4)}</button></div>` : ''}
-        <div class="chips" id="seriesChips">${DELITOS.map(k => `<button class="chip" data-series="${k}" aria-pressed="${activeSeries.has(k)}"><i class="sw" style="background:${COLOR_DELITO[k]}"></i>${ETQ[k]}</button>`).join('')}</div></div></div>
+        ${D.meta.meses_disponibles[0] < TENDENCIA_RECIENTE_DESDE ? `<div class="chips" id="rangeChips" role="group" aria-label="${t('terr.trend_period_aria')}"><button class="chip" data-range="reciente" aria-pressed="${trendRange === 'reciente'}">${t('terr.trend_since', {year: TENDENCIA_RECIENTE_DESDE.slice(0,4)})}</button><button class="chip" data-range="completa" aria-pressed="${trendRange === 'completa'}">${t('terr.trend_since', {year: D.meta.meses_disponibles[0].slice(0,4)})}</button></div>` : ''}
+        <div class="chips" id="seriesChips">${DELITOS.map(k => `<button class="chip" data-series="${k}" aria-pressed="${activeSeries.has(k)}"><i class="sw" style="background:${COLOR_DELITO[k]}"></i>${etq(k)}</button>`).join('')}</div></div></div>
       <div class="trend-body" id="trendBody"></div>
-      <div class="card-f"><span class="hollow"><i></i> Mes parcial en la fuente</span><span>Fuente: ${fuenteLabel}</span></div></div>`
-      : `<div class="card pending" style="min-height:360px;display:flex;flex-direction:column"><div class="card-h"><h3>Tendencia de criminalidad</h3></div><div class="pend-body" style="flex:1"><div class="pending-msg">${PEND_TXT}</div></div></div>`;
+      <div class="card-f"><span class="hollow"><i></i> ${t('terr.trend_partial')}</span><span>${t('terr.trend_source')} ${fuenteLabel}</span></div></div>`
+      : `<div class="card pending" style="min-height:360px;display:flex;flex-direction:column"><div class="card-h"><h3>${t('terr.trend_title')}</h3></div><div class="pend-body" style="flex:1"><div class="pending-msg">${pend_txt()}</div></div></div>`;
 
     let terr = '';
     if (c.tiene_mapa_territorial && GEO_TERRITORIAL[terrCity]) {
       const hasT = has && !!D.localidades;
       const months = hasT ? D.meta.meses_disponibles : [];
-      const T_TXT = has ? `La fuente actual no trae datos por ${c.unidad_territorial}` : PEND_TXT;
+      const unitPl = c.unidad_territorial === 'localidad' ? t('terr.unit_localidad_pl') : t('terr.unit_comuna_pl');
+      const T_TXT = has ? t('terr.terr_no_data_msg', {unit: c.unidad_territorial}) : pend_txt();
       terr = `<div class="card">
-      <div class="card-h"><h3>Análisis territorial</h3><span class="foot-note">${c.unidad_territorial === 'localidad' ? 'Localidades' : 'Comunas'} de ${esc(c.nombre.replace(' DC',''))}</span></div>
+      <div class="card-h"><h3>${t('terr.terr_analysis')}</h3><span class="foot-note">${unitPl} de ${esc(c.nombre.replace(' DC',''))}</span></div>
       <div class="terrmap" style="margin-top:14px;border-top:1px solid var(--border)">
         <div class="map" id="terrMap">${hasT ? '' : `<div class="notice">${T_TXT}</div>`}</div>
         <div class="ctrl">
-          <div class="field"><label for="tDel">Delito</label><select id="tDel" ${hasT ? '' : 'disabled'}>${delitoOpts(terrState.delito)}</select></div>
+          <div class="field"><label for="tDel">${t('terr.crime_label')}</label><select id="tDel" ${hasT ? '' : 'disabled'}>${delitoOpts(terrState.delito)}</select></div>
           <div class="range">
-            <div class="field"><label for="tDesde">Desde</label><select id="tDesde" ${hasT ? '' : 'disabled'}>${hasT ? monthOpts(months, terrState.desde) : '<option>—</option>'}</select></div>
-            <div class="field"><label for="tHasta">Hasta</label><select id="tHasta" ${hasT ? '' : 'disabled'}>${hasT ? monthOpts(months, terrState.hasta) : '<option>—</option>'}</select></div>
+            <div class="field"><label for="tDesde">${t('terr.desde_label')}</label><select id="tDesde" ${hasT ? '' : 'disabled'}>${hasT ? monthOpts(months, terrState.desde) : '<option>—</option>'}</select></div>
+            <div class="field"><label for="tHasta">${t('terr.hasta_label')}</label><select id="tHasta" ${hasT ? '' : 'disabled'}>${hasT ? monthOpts(months, terrState.hasta) : '<option>—</option>'}</select></div>
           </div>
           <div class="legend" id="tLegend">${hasT ? '' : `<div class="pending-msg">${T_TXT}</div>`}</div>
           <div class="detail" id="tDetail" ${hasT ? '' : 'hidden'}></div>
@@ -398,25 +420,25 @@ import { loadAllData } from './core/data.js';
     }
 
     const cards = has ? (D.meta.tarjetas_ranking || TARJETAS_DEFECTO) : TARJETAS_DEFECTO;
-    const ranks = `<div class="ranks">${cards.map(t => {
-      const key = t.clave, title = t.titulo;
-      if (!has || !D.rankings?.[key]) return `<div class="card rank pending"><div class="card-h"><h3>${esc(title)}</h3></div><div class="pend-body" style="flex:1"><div class="pending-msg">${has ? 'La fuente actual no trae este desglose' : PEND_TXT}</div></div></div>`;
+    const ranks = `<div class="ranks">${cards.map(rc => {
+      const key = rc.clave, title = tVal('tarjeta_titulo', rc.titulo) || rc.titulo;
+      if (!has || !D.rankings?.[key]) return `<div class="card rank pending"><div class="card-h"><h3>${esc(title)}</h3></div><div class="pend-body" style="flex:1"><div class="pending-msg">${has ? t('terr.terr_no_rank_msg') : pend_txt()}</div></div></div>`;
       const sk = terrCity + ':' + key;
       const [da, db] = rangoDef(D);
       const s = rankState[sk] ||= { delito:'hurto_vehiculos', desde:da, hasta:db };
       const months = D.meta.meses_disponibles;
-      return `<div class="card rank${t.tipo === 'histograma' ? ' hist' : ''}" data-rank="${key}" data-sk="${sk}"><div class="card-h"><h3>${esc(title)}</h3></div>
+      return `<div class="card rank${rc.tipo === 'histograma' ? ' hist' : ''}" data-rank="${key}" data-sk="${sk}"><div class="card-h"><h3>${esc(title)}</h3></div>
       <div class="ctl">
-        <div class="field"><label for="rk-${key}-d">Delito</label><select id="rk-${key}-d" data-k="delito">${delitoOpts(s.delito)}</select></div>
-        <div class="field"><label for="rk-${key}-a">Desde</label><select id="rk-${key}-a" data-k="desde">${monthOpts(months, s.desde)}</select></div>
-        <div class="field"><label for="rk-${key}-b">Hasta</label><select id="rk-${key}-b" data-k="hasta">${monthOpts(months, s.hasta)}</select></div>
+        <div class="field"><label for="rk-${key}-d">${t('terr.crime_label')}</label><select id="rk-${key}-d" data-k="delito">${delitoOpts(s.delito)}</select></div>
+        <div class="field"><label for="rk-${key}-a">${t('terr.desde_label')}</label><select id="rk-${key}-a" data-k="desde">${monthOpts(months, s.desde)}</select></div>
+        <div class="field"><label for="rk-${key}-b">${t('terr.hasta_label')}</label><select id="rk-${key}-b" data-k="hasta">${monthOpts(months, s.hasta)}</select></div>
       </div><div class="bars"></div></div>`;
     }).join('')}</div>`;
 
     $('#dash').innerHTML = `
-    <div class="dash-h"><span class="eyebrow">${c.id === 'bogota' ? 'Distrito Capital' : 'Municipio'}</span>
+    <div class="dash-h"><span class="eyebrow">${c.id === 'bogota' ? t('terr.dist_capital') : t('terr.municipio')}</span>
       <h2>${esc(c.nombre)}<span class="sep">·</span><span class="dpt">${esc(c.departamento)}</span></h2>
-      <div class="meta"><span class="live"><span class="dot" aria-hidden="true"></span>Activo</span><span>${upd}</span>${has && D.meta.nota_cobertura ? `<span class="warn">${WARN}<span>Datos hasta ${mLong(ultimoMes(D))}</span></span>` : ''}</div></div>
+      <div class="meta"><span class="live"><span class="dot" aria-hidden="true"></span>${t('terr.active')}</span><span>${upd}</span>${has && D.meta.nota_cobertura ? `<span class="warn">${WARN}<span>${t('terr.nota_cobertura', {month: mLong(ultimoMes(D))})}</span></span>` : ''}</div></div>
     <div class="kpis">${kpiCards}${obsCard}</div>
     ${trend}${terr}${ranks}`;
 
@@ -428,9 +450,9 @@ import { loadAllData } from './core/data.js';
       if ($('#rangeChips')) $('#rangeChips').onclick = e => { const b = e.target.closest('[data-range]'); if (!b) return; trendRange = b.dataset.range;
         $('#rangeChips').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.range === trendRange))); drawTrend(D); };
       if (D.rankings) document.querySelectorAll('[data-rank]').forEach(card => {
-        drawRank(card, D, cards.find(t => t.clave === card.dataset.rank));
+        drawRank(card, D, cards.find(rc => rc.clave === card.dataset.rank));
         card.querySelectorAll('select').forEach(sel => sel.onchange = () => {
-          const st = rankState[card.dataset.sk]; st[sel.dataset.k] = sel.value; fixRange(st, card, '[data-k="desde"]', '[data-k="hasta"]'); drawRank(card, D, cards.find(t => t.clave === card.dataset.rank)); });
+          const st = rankState[card.dataset.sk]; st[sel.dataset.k] = sel.value; fixRange(st, card, '[data-k="desde"]', '[data-k="hasta"]'); drawRank(card, D, cards.find(rc => rc.clave === card.dataset.rank)); });
       });
     }
     if (c.tiene_mapa_territorial && GEO_TERRITORIAL[terrCity]) {
@@ -442,7 +464,7 @@ import { loadAllData } from './core/data.js';
     }
   }
   function fixRange(st, root, a, b){
-    if (st.desde > st.hasta) { const t = st.desde; st.desde = st.hasta; st.hasta = t; root.querySelector(a).value = st.desde; root.querySelector(b).value = st.hasta; }
+    if (st.desde > st.hasta) { const tmp = st.desde; st.desde = st.hasta; st.hasta = tmp; root.querySelector(a).value = st.desde; root.querySelector(b).value = st.hasta; }
   }
 
   function drawTrend(D){
@@ -458,7 +480,7 @@ import { loadAllData } from './core/data.js';
     const maxV = d3.max(DELITOS.filter(k => activeSeries.has(k)).flatMap(k => avail.filter(mm => mm >= desdeDelito(D, k)).map(mm => D.serie_mensual[k][mm] || 0))) || 1;
     const x = d3.scaleTime().domain([first, last]).range([m.l, W - m.r]);
     const y = d3.scaleLinear().domain([0, maxV * 1.08]).nice().range([H - m.b, m.t]);
-    const svg = d3.select(body).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role','img').attr('aria-label', `Casos mensuales por delito, ${mLong(avail[0])} a ${mLong(avail[avail.length-1])}`);
+    const svg = d3.select(body).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role','img').attr('aria-label', t('terr.trend_chart_aria', {from: mLong(avail[0]), to: mLong(avail[avail.length-1])}));
     svg.append('g').attr('class','grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
     // tramo sin datos
     const gaps = all.filter(mm => !avail.includes(mm));
@@ -467,7 +489,7 @@ import { loadAllData } from './core/data.js';
       const gx0 = x(d3.timeMonth.offset(g0, -1)) + 6, gx1 = x(d3.timeMonth.offset(g1, 1)) - 6;
       svg.append('rect').attr('x', gx0).attr('y', m.t).attr('width', Math.max(gx1 - gx0, 0)).attr('height', H - m.b - m.t).attr('fill','url(#hatchT)');
       svg.append('defs').html('<pattern id="hatchT" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#0D0B14"/><line x1="0" y1="0" x2="0" y2="8" stroke="#2A2540" stroke-width="1"/></pattern>');
-      svg.append('text').attr('x', (gx0 + gx1) / 2).attr('y', m.t + 14).attr('text-anchor','middle').attr('fill','#7A7590').attr('font-family','Outfit, sans-serif').attr('font-size', 10.5).text('Sin datos');
+      svg.append('text').attr('x', (gx0 + gx1) / 2).attr('y', m.t + 14).attr('text-anchor','middle').attr('fill','#7A7590').attr('font-family','Outfit, sans-serif').attr('font-size', 10.5).text(t('terr.trend_no_data'));
       svg.append('text').attr('x', (gx0 + gx1) / 2).attr('y', m.t + 28).attr('text-anchor','middle').attr('fill','#7A7590').attr('font-family','Outfit, sans-serif').attr('font-size', 10.5).text(`${mAxis(gaps[0])}–${mAxis(gaps[gaps.length-1])}`);
     }
     const long = avail.length > 30;
@@ -488,10 +510,10 @@ import { loadAllData } from './core/data.js';
     svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill','transparent')
       .on('mousemove', ev => {
         if (!series.length) return;
-        const [px] = d3.pointer(ev); const t = x.invert(px);
-        const mm = avail.reduce((best, cur) => Math.abs(mDate(cur) - t) < Math.abs(mDate(best) - t) ? cur : best, avail[0]);
+        const [px] = d3.pointer(ev); const hoverDate = x.invert(px);
+        const mm = avail.reduce((best, cur) => Math.abs(mDate(cur) - hoverDate) < Math.abs(mDate(best) - hoverDate) ? cur : best, avail[0]);
         vline.attr('x1', x(mDate(mm))).attr('x2', x(mDate(mm))).attr('opacity', 1);
-        showTT(`<b>${mLong(mm)}</b>${series.map(s => `<div class="r"><em><i style="background:${COLOR_DELITO[s.k]}"></i>${ETQ[s.k]}</em><span>${mm < desdeDelito(D, s.k) ? 'sin datos' : fmt(D.serie_mensual[s.k][mm])}${(partial[mm]||[]).includes(s.k) ? ' ○' : ''}</span></div>`).join('')}${partial[mm] ? '<div class="r" style="margin-top:4px">○ Mes parcial en la fuente</div>' : ''}`, ev);
+        showTT(`<b>${mLong(mm)}</b>${series.map(s => `<div class="r"><em><i style="background:${COLOR_DELITO[s.k]}"></i>${etq(s.k)}</em><span>${mm < desdeDelito(D, s.k) ? t('terr.trend_no_data') : fmt(D.serie_mensual[s.k][mm])}${(partial[mm]||[]).includes(s.k) ? ' ○' : ''}</span></div>`).join('')}${partial[mm] ? `<div class="r" style="margin-top:4px">○ ${t('terr.trend_partial')}</div>` : ''}`, ev);
       })
       .on('mouseleave', () => { vline.attr('opacity', 0); hideTT(); });
   }
@@ -503,11 +525,11 @@ import { loadAllData } from './core/data.js';
     const W = 640, H = 560;
     const proj = d3.geoIdentity().reflectY(true).fitExtent([[24,24],[W-24,H-24]], geo);
     const path = d3.geoPath(proj);
-    const svg = d3.select(box).insert('svg', ':first-child').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio','xMidYMid meet').attr('role','img').attr('aria-label', `Mapa de ${c.unidad_territorial === 'localidad' ? 'localidades' : 'comunas'} de ${c.nombre}`);
+    const svg = d3.select(box).insert('svg', ':first-child').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio','xMidYMid meet').attr('role','img').attr('aria-label', c.unidad_territorial === 'localidad' ? t('terr.map_aria_loc', {city: c.nombre}) : t('terr.map_aria_com', {city: c.nombre}));
     svg.append('defs').html('<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#0D0B14"/><line x1="0" y1="0" x2="0" y2="7" stroke="#3B3160" stroke-width="1.2"/></pattern>');
     if (!has) {
       svg.append('g').selectAll('path').data(geo.features).join('path').attr('class','neutral').attr('d', path)
-        .on('mousemove', (ev, f) => showTT(`<b>${esc(f.properties.nombre)}</b><div class="r">Comuna ${f.properties.cod}<span>Sin datos por comuna</span></div>`, ev)).on('mouseleave', hideTT);
+        .on('mousemove', (ev, f) => showTT(`<b>${esc(f.properties.nombre)}</b><div class="r">Comuna ${f.properties.cod}<span>${t('terr.no_data_com')}</span></div>`, ev)).on('mouseleave', hideTT);
       return;
     }
     const L = D.localidades;
@@ -522,38 +544,39 @@ import { loadAllData } from './core/data.js';
       .attr('class', d => 'loc' + (d.rural ? ' rural' : '') + (terrState.sel === d.f.properties.cod ? ' sel' : ''))
       .attr('d', d => path(d.f)).attr('fill', d => d.rural ? 'url(#hatch)' : q(d.v))
       .attr('tabindex', d => d.rural ? null : 0)
-      .on('mousemove', (ev, d) => showTT(d.rural ? `<b>${esc(d.f.properties.nombre)}</b><div class="r">Rural, sin casos reportados</div>`
-         : `<b>${esc(d.f.properties.nombre)}</b><div class="r">Casos <span>${fmt(d.v)}</span></div><div class="r">% del total del mapa <span>${fmtPct(total ? d.v / total * 100 : 0)}%</span></div>`, ev))
+      .on('mousemove', (ev, d) => showTT(d.rural ? `<b>${esc(d.f.properties.nombre)}</b><div class="r">${t('terr.rural_label')}</div>`
+         : `<b>${esc(d.f.properties.nombre)}</b><div class="r">${t('terr.detail_cases')} <span>${fmt(d.v)}</span></div><div class="r">${t('terr.detail_pct')} <span>${fmtPct(total ? d.v / total * 100 : 0)}%</span></div>`, ev))
       .on('mouseleave', hideTT)
       .on('click', (ev, d) => { if (d.rural) return; terrState.sel = d.f.properties.cod; svg.selectAll('.loc').classed('sel', x => x.f.properties.cod === terrState.sel); renderDetail(); })
       .on('keydown', (ev, d) => { if ((ev.key === 'Enter' || ev.key === ' ') && !d.rural) { ev.preventDefault(); terrState.sel = d.f.properties.cod; svg.selectAll('.loc').classed('sel', x => x.f.properties.cod === terrState.sel); renderDetail(); } });
     svg.selectAll('.loc.sel').raise();
     const rural = vals.find(d => d.rural);
-    if (rural) { const [cx, cy] = path.centroid(rural.f); svg.append('text').attr('class','loc-label').attr('x', cx).attr('y', cy).attr('text-anchor','middle').text('Rural, sin casos reportados'); }
+    if (rural) { const [cx, cy] = path.centroid(rural.f); svg.append('text').attr('class','loc-label').attr('x', cx).attr('y', cy).attr('text-anchor','middle').text(t('terr.rural_label')); }
     const fueraN = D.casos_fuera_del_mapa ? Object.entries(D.casos_fuera_del_mapa[terrState.delito] || {}).reduce((a,[mm,v]) => a + (inRange(mm, terrState.desde, terrState.hasta) ? v : 0), 0) : null;
-    const fueraTxt = fueraN != null ? `${fmt(fueraN)} casos de corregimientos o sin comuna en este rango no aparecen en el mapa, pero sí cuentan en los totales de la ciudad.` : `${D.meta.casos_sin_localizacion_excluidos_del_mapa ?? 0} casos sin localización no aparecen en el mapa.`;
+    const fueraTxt = fueraN != null ? t('terr.cases_outside', {n: fmt(fueraN)}) : t('terr.cases_no_loc', {n: D.meta.casos_sin_localizacion_excluidos_del_mapa ?? 0});
     const th = q.quantiles();
     const mn = d3.min(urban, d => d.v), mx = d3.max(urban, d => d.v);
     const lo = i => i === 0 ? mn : Math.ceil(th[i-1]);
     const hi = i => i === 3 ? mx : Math.max(Math.ceil(th[i]) - 1, lo(i));
-    $('#tLegend').innerHTML = `<div class="eyebrow" style="margin-bottom:8px">${ETQ[terrState.delito]} · ${mShort(terrState.desde)} a ${mShort(terrState.hasta)}</div>
+    $('#tLegend').innerHTML = `<div class="eyebrow" style="margin-bottom:8px">${etq(terrState.delito)}, ${mShort(terrState.desde)} ${t('common.to')} ${mShort(terrState.hasta)}</div>
     <div class="bar">${ESCALA.map(cl => `<i style="background:${cl}"></i>`).join('')}</div>
     <div class="ths">${ESCALA.map((_, i) => `<span>${fmt(lo(i))}–${fmt(hi(i))}</span>`).join('')}</div>
-    <div class="lv"><span>Bajo</span><span>Medio</span><span>Alto</span></div>
-    ${c.id === 'bogota' ? `<div class="extra"><i style="background:repeating-linear-gradient(135deg,#3B3160 0 1px,#0D0B14 1px 5px)"></i>Rural, sin casos reportados</div>` : ''}
-    <div class="foot-note" style="margin-top:10px">Total en el mapa: ${fmt(total)} casos. ${fueraTxt}</div>`;
+    <div class="lv"><span>${t('terr.legend_low')}</span><span>${t('terr.legend_mid')}</span><span>${t('terr.legend_high')}</span></div>
+    ${c.id === 'bogota' ? `<div class="extra"><i style="background:repeating-linear-gradient(135deg,#3B3160 0 1px,#0D0B14 1px 5px)"></i>${t('terr.rural_label')}</div>` : ''}
+    <div class="foot-note" style="margin-top:10px">${t('terr.legend_total', {total: fmt(total), extra: fueraTxt})}</div>`;
+    const unitName = c.unidad_territorial === 'localidad' ? t('terr.unit_localidad') : t('terr.unit_comuna');
     function renderDetail(){
       const el = $('#tDetail');
       const d = vals.find(v => v.f.properties.cod === terrState.sel);
-      if (!d) { el.innerHTML = `<span class="eyebrow">Detalle</span><span style="color:var(--text-soft);font-size:13px">Haz clic en una ${c.unidad_territorial} para ver su detalle.</span>`; return; }
+      if (!d) { el.innerHTML = `<span class="eyebrow">${t('terr.detail_eyebrow_empty')}</span><span style="color:var(--text-soft);font-size:13px">${t('terr.detail_click', {unit: unitName})}</span>`; return; }
       const pos = ranked.findIndex(r => r.f.properties.cod === d.f.properties.cod) + 1;
-      el.innerHTML = `<span class="eyebrow">${cap(c.unidad_territorial)} seleccionada</span><div class="nm">${esc(d.f.properties.nombre)}</div>
-      <dl><dt>Casos</dt><dd>${fmt(d.v)}</dd><dt>% del total del mapa</dt><dd>${fmtPct(total ? d.v / total * 100 : 0)}%</dd><dt>Puesto</dt><dd>${pos} de ${ranked.length}</dd><dt>Tramo</dt><dd>${['Bajo','Medio bajo','Medio alto','Alto'][ESCALA.indexOf(q(d.v))]}</dd></dl>`;
+      el.innerHTML = `<span class="eyebrow">${t('terr.detail_title', {unit: cap(unitName)})}</span><div class="nm">${esc(d.f.properties.nombre)}</div>
+      <dl><dt>${t('terr.detail_cases')}</dt><dd>${fmt(d.v)}</dd><dt>${t('terr.detail_pct')}</dt><dd>${fmtPct(total ? d.v / total * 100 : 0)}%</dd><dt>${t('terr.detail_rank')}</dt><dd>${t('terr.detail_rank_of', {pos, total: ranked.length})}</dd><dt>${t('terr.detail_tramo')}</dt><dd>${t('terr.tramo')[ESCALA.indexOf(q(d.v))]}</dd></dl>`;
     }
     renderDetail();
   }
 
-  function drawRank(card, D, t = {}){
+  function drawRank(card, D, cfg = {}){
     const key = card.dataset.rank, st = rankState[card.dataset.sk];
     const src = D.rankings[key][st.delito] || {};
     const agg = {};
@@ -561,18 +584,19 @@ import { loadAllData } from './core/data.js';
     const total = Object.values(agg).reduce((a,b) => a + b, 0);
     const isNR = k => /^no reportado$/i.test(k);
     let rows;
-    if (t.orden_fijo && t.orden) { rows = t.orden.filter(k => k in agg || t.tipo === 'histograma').map(k => [k, agg[k] || 0]); Object.keys(agg).filter(k => !t.orden.includes(k)).forEach(k => rows.splice(rows.length - (isNR(rows[rows.length-1]?.[0] || '') ? 1 : 0), 0, [k, agg[k]])); }
+    if (cfg.orden_fijo && cfg.orden) { rows = cfg.orden.filter(k => k in agg || cfg.tipo === 'histograma').map(k => [k, agg[k] || 0]); Object.keys(agg).filter(k => !cfg.orden.includes(k)).forEach(k => rows.splice(rows.length - (isNR(rows[rows.length-1]?.[0] || '') ? 1 : 0), 0, [k, agg[k]])); }
     else rows = Object.entries(agg).sort((a,b) => (isNR(a[0]) - isNR(b[0])) || (b[1] - a[1]));
     const nr = agg[Object.keys(agg).find(isNR)] || 0;
     const nrPct = total ? nr / total * 100 : 0;
     const max = d3.max(rows.filter(r => !isNR(r[0])), r => r[1]) || 1;
-    const lab = k => /^\d/.test(k) ? k : sentence(k);
+    const lab = k => /^\d/.test(k) ? k : (tVal('ranking', k) || sentence(k));
     const box = card.querySelector('.bars');
-    if (!total) { box.innerHTML = `<div class="empty">Sin casos en el rango elegido.</div>`; return; }
-    const foot = `<div class="foot-note" style="margin-top:4px">${fmt(total)} casos · ${mShort(st.desde)} a ${mShort(st.hasta)}${t.nota ? ` · ${esc(t.nota)}` : ''}</div>`;
-    const warnNR = nrPct > 50 ? `<div class="warn">${WARN}<span>${fmtPct(nrPct, 0)}% sin dato</span></div>` : '';
-    if (t.tipo === 'histograma') {
-      box.innerHTML = warnNR + `<div class="histo">${rows.map(([k, v]) => `<div class="hcol${isNR(k) ? ' nr' : ''}" title="${esc(lab(k))}: ${fmt(v)} (${fmtPct(v / total * 100)}%)"><span class="hv">${v ? fmt(v) : ''}</span><span class="hb"><i style="height:${isNR(k) ? Math.min(v / max, 1) * 100 : v / max * 100}%"></i></span><span class="hl">${esc(isNR(k) ? 'N/R' : k)}</span></div>`).join('')}</div>` + foot;
+    if (!total) { box.innerHTML = `<div class="empty">${t('terr.rank_empty')}</div>`; return; }
+    const noteText = cfg.nota ? tVal('tarjeta_nota', cfg.nota) || cfg.nota : '';
+    const foot = `<div class="foot-note" style="margin-top:4px">${t('terr.rank_total', {total: fmt(total), from: mShort(st.desde), to: mShort(st.hasta)})}${noteText ? ` · ${esc(noteText)}` : ''}</div>`;
+    const warnNR = nrPct > 50 ? `<div class="warn">${WARN}<span>${t('terr.rank_no_data', {pct: fmtPct(nrPct, 0)})}</span></div>` : '';
+    if (cfg.tipo === 'histograma') {
+      box.innerHTML = warnNR + `<div class="histo">${rows.map(([k, v]) => `<div class="hcol${isNR(k) ? ' nr' : ''}" title="${esc(lab(k))}: ${fmt(v)} (${fmtPct(v / total * 100)}%)"><span class="hv">${v ? fmt(v) : ''}</span><span class="hb"><i style="height:${isNR(k) ? Math.min(v / max, 1) * 100 : v / max * 100}%"></i></span><span class="hl">${esc(isNR(k) ? t('terr.rank_nr') : lab(k))}</span></div>`).join('')}</div>` + foot;
       return;
     }
     box.innerHTML = warnNR + rows.map(([k, v]) => `<div class="brow${isNR(k) ? ' nr' : ''}"><span class="lb" title="${esc(lab(k))}">${esc(lab(k))}</span><span class="vl"><b>${fmt(v)}</b>${fmtPct(v / total * 100)}%</span><span class="tr"><i style="width:${Math.max(Math.min(v / max, 1) * 100, .8)}%"></i></span></div>`).join('') + foot;
@@ -581,7 +605,6 @@ import { loadAllData } from './core/data.js';
   // ── ALERTAS ───────────────────────────────────────────────────────────────
   const PRIOS = ['Alta','Media','Baja'];
   const ESTADOS = ['Alerta en curso','Alerta anticipada','Alerta pasada','Actualización o cierre','Informe'];
-  const ESTADO_LABEL = { 'Alerta en curso':'En curso', 'Alerta anticipada':'Anticipada', 'Alerta pasada':'Pasada', 'Actualización o cierre':'Actualización', 'Informe':'Informe' };
   const MIN_D = ALERTAS_DATA.meta.desde, MAX_D = ALERTAS_DATA.meta.hasta;
   const F = { desde:MIN_D, hasta:MAX_D, cities:new Set(), fam:'', cla:'', sub:'', prio:new Set(), est:new Set() };
   let vigFilter = 'todas', shown = 24, filtered = [];
@@ -600,13 +623,13 @@ import { loadAllData } from './core/data.js';
     const subs = uniq(ALERTAS.filter(a => (!F.fam || a.familia === F.fam) && (!F.cla || a.clase === F.cla)).flatMap(a => a.subtipos || []));
     if (F.sub && !subs.includes(F.sub)) F.sub = '';
     const opt = (arr, v, all) => `<option value="">${all}</option>` + arr.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
-    $('#fFam').innerHTML = opt(fams, F.fam, 'Todas las familias');
-    $('#fCla').innerHTML = opt(clas, F.cla, 'Todas las clases');
-    $('#fSub').innerHTML = opt(subs, F.sub, 'Todos los subtipos');
+    $('#fFam').innerHTML = opt(fams, F.fam, t('al.opt_all_families'));
+    $('#fCla').innerHTML = opt(clas, F.cla, t('al.opt_all_classes'));
+    $('#fSub').innerHTML = opt(subs, F.sub, t('al.opt_all_subtypes'));
     chipRow($('#fCity'), ORDEN.map(id => CITY[id].nombre_en_alertas), F.cities);
-    chipRow($('#fPri'), PRIOS, F.prio);
-    chipRow($('#fEst'), ESTADOS, F.est, v => ESTADO_LABEL[v] || v);
-    $('#fVig').innerHTML = [['todas','Todas'],['vigentes','Vigentes']].map(([v,l]) => `<button class="chip" data-vig="${v}" aria-pressed="${vigFilter === v}">${l}</button>`).join('');
+    chipRow($('#fPri'), PRIOS, F.prio, v => tVal('prioridad', v));
+    chipRow($('#fEst'), ESTADOS, F.est, v => tVal('estado_short', v));
+    $('#fVig').innerHTML = [[`todas`,t('al.vig_all')],[`vigentes`,t('al.vig_active')]].map(([v,l]) => `<button class="chip" data-vig="${v}" aria-pressed="${vigFilter === v}">${l}</button>`).join('');
   }
   function applyFilters(){
     const d0 = F.desde || MIN_D, d1 = F.hasta || MAX_D;
@@ -626,21 +649,21 @@ import { loadAllData } from './core/data.js';
   function updateAlertCounter(){
     if (!filtered) return;
     const u = filtered.filter(a => !leidas.has(a.id)).length;
-    $('#aCount').innerHTML = `<b>${fmt(filtered.length)}</b> alertas · <b>${fmt(u)}</b> sin leer`;
+    $('#aCount').innerHTML = t('al.count', {total: `<b>${fmt(filtered.length)}</b>`, unread: `<b>${fmt(u)}</b>`});
   }
   function renderAlerts(reset){
     if (reset) shown = 24;
     applyFilters();
-    $('#agrid').innerHTML = filtered.length ? filtered.slice(0, shown).map(a => fichaHTML(a, false)).join('') : `<div class="card noresult">No hay alertas con estos filtros. Prueba ampliando el rango de fechas o limpiando los filtros.</div>`;
+    $('#agrid').innerHTML = filtered.length ? filtered.slice(0, shown).map(a => fichaHTML(a, false)).join('') : `<div class="card noresult">${t('al.no_results')}</div>`;
     $('#moreBtn').hidden = shown >= filtered.length;
-    $('#moreBtn').textContent = `Cargar más (${fmt(Math.min(24, filtered.length - shown))} de ${fmt(filtered.length - shown)} restantes)`;
+    $('#moreBtn').textContent = t('al.load_more', {next: fmt(Math.min(24, filtered.length - shown)), remaining: fmt(filtered.length - shown)});
     updateAlertCounter();
   }
   $('#moreBtn').onclick = () => {
     const start = shown; shown += 24;
     $('#agrid').insertAdjacentHTML('beforeend', filtered.slice(start, shown).map(a => fichaHTML(a, false)).join(''));
     $('#moreBtn').hidden = shown >= filtered.length;
-    $('#moreBtn').textContent = `Cargar más (${fmt(Math.min(24, filtered.length - shown))} de ${fmt(filtered.length - shown)} restantes)`;
+    $('#moreBtn').textContent = t('al.load_more', {next: fmt(Math.min(24, filtered.length - shown)), remaining: fmt(filtered.length - shown)});
   };
   const onFilter = () => { syncFilterUI(); renderAlerts(true); };
   $('#fDesde').onchange = e => { F.desde = e.target.value || MIN_D; if (F.desde > F.hasta) F.hasta = F.desde; onFilter(); };
@@ -661,11 +684,11 @@ import { loadAllData } from './core/data.js';
   // ── FUENTES ───────────────────────────────────────────────────────────────
   function renderFuentes(){
     const ciudadNombres = { bogota:'Bogotá', medellin:'Medellín', cali:'Cali', bucaramanga:'Bucaramanga' };
-    const tipoLabel = { x:'Cuentas de X', estadisticas:'Estadísticas', georreferencia:'Georreferencia' };
-    const usadaLabel = { alertas:'Alertas', territorios_delitos:'Territorios, delitos', territorios_rankings:'Territorios, rankings', territorios_mapa:'Territorios, mapa' };
+    const tipoLabel = { x: t('fu.tipo_x'), estadisticas: t('fu.tipo_estadisticas'), georreferencia: t('fu.tipo_geo') };
+    const usadaLabel = { alertas: t('fu.usa_alertas'), territorios_delitos: t('fu.usa_terr_delitos'), territorios_rankings: t('fu.usa_terr_rankings'), territorios_mapa: t('fu.usa_terr_mapa') };
     const metodologia = `<div class="card fu-meta">
-      <h3>Metodología</h3>
-      <p>Las alertas de X se clasifican en familia, clase y subtipo con una prioridad asignada. Los datos de delitos provienen de fuentes oficiales con su fecha de corte publicada. Los meses con datos incompletos en la fuente se marcan como parciales.</p>
+      <h3>${t('fu.meta_title')}</h3>
+      <p>${t('fu.meta_text')}</p>
     </div>`;
     const sections = ORDEN.map(cid => {
       const ff = data.fuentes.filter(f => f.ciudad === cid);
@@ -689,6 +712,7 @@ import { loadAllData } from './core/data.js';
   // ── Inicio ────────────────────────────────────────────────────────────────
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($('#trendBody') && DATOS_DELITOS[terrCity] && rendered.terr) drawTrend(DATOS_DELITOS[terrCity]); }, 150); });
+  applyI18nDOM();
   syncFilterUI();
   applyFilters();
   updateCounts();

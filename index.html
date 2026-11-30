@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Dapper Security</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6,17 +6,22 @@
 <link rel="stylesheet" href="css/app.css">
 
 <header class="hdr">
-  <button class="icon-btn" id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer">
+  <button class="icon-btn" id="menuBtn" data-i18n-aria="hdr.menu_open" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
-  <a class="brand" href="#monitor" aria-label="Dapper Security, ir a Monitor">
+  <a class="brand" href="#monitor" data-i18n-aria="hdr.brand_link" aria-label="Dapper Security, ir a Monitor">
     <img src="assets/logo.png" alt="Dapper">
     <span>Security</span>
   </a>
   <div class="hdr-right">
     <div class="status">
-      <span class="live"><span class="dot" aria-hidden="true"></span><span class="txt">Monitoreo activo</span></span>
-      <span class="hdr-last">Datos al <span id="lastAlert"></span></span>
+      <span class="live"><span class="dot" aria-hidden="true"></span><span class="txt" data-i18n="hdr.live">Monitoreo activo</span></span>
+      <span class="hdr-last"><span data-i18n="hdr.data_as_of">Datos al</span> <span id="lastAlert"></span></span>
+    </div>
+    <div class="lang-sw" aria-label="Language / Idioma">
+      <button class="lang-btn" data-lang="es" aria-pressed="true">ES</button>
+      <span class="lang-sep" aria-hidden="true">|</span>
+      <button class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
     </div>
     <div class="profile" aria-label="Sesión iniciada: Wendy Sánchez">
       <span class="avatar" aria-hidden="true">WS</span>
@@ -28,7 +33,7 @@
 <div class="scrim" id="scrim"></div>
 <nav class="drawer" id="drawer" aria-label="Secciones" aria-hidden="true">
   <div class="drawer-top">
-    <button class="icon-btn" id="closeMenu" aria-label="Cerrar menú">
+    <button class="icon-btn" id="closeMenu" data-i18n-aria="hdr.menu_close" aria-label="Cerrar menú">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
     <div class="brand"><img src="assets/logo.png" alt="Dapper"><span>Security</span></div>
@@ -36,30 +41,30 @@
   <div class="nav">
     <a href="#monitor" data-nav="monitor">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5V6M12 18v2.5M3.5 12H6M18 12h2.5"/></svg>
-      Monitor
+      <span data-i18n="nav.monitor">Monitor</span>
     </a>
     <a href="#territorios" data-nav="territorios">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/></svg>
-      Territorios
+      <span data-i18n="nav.territorios">Territorios</span>
     </a>
     <a href="#alertas" data-nav="alertas">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 10v4.2M12 17h.01"/></svg>
-      Alertas
-      <span class="badge" id="navBadge" aria-label="alertas sin leer"></span>
+      <span data-i18n="nav.alertas">Alertas</span>
+      <span class="badge" id="navBadge" data-i18n-aria="nav.badge_aria" aria-label="alertas sin leer"></span>
     </a>
     <a href="#fuentes" data-nav="fuentes">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h8"/></svg>
-      Fuentes
+      <span data-i18n="nav.fuentes">Fuentes</span>
     </a>
   </div>
-  <div class="drawer-foot">Bogotá · Medellín · Cali · Bucaramanga</div>
+  <div class="drawer-foot" data-i18n="hdr.drawer_cities">Bogotá · Medellín · Cali · Bucaramanga</div>
 </nav>
 
 <main>
   <!-- MONITOR -->
   <section data-view="monitor" aria-labelledby="h-mon">
     <div class="view-head">
-      <div><div class="eyebrow">Colombia · 4 ciudades en seguimiento</div><h1 id="h-mon">Monitor</h1></div>
+      <div><div class="eyebrow" data-i18n="monitor.eyebrow">Colombia · 4 ciudades en seguimiento</div><h1 id="h-mon" data-i18n="monitor.title">Monitor</h1></div>
     </div>
     <div class="telemetry" id="telemetry"></div>
     <div class="mon">
@@ -69,8 +74,8 @@
         <div class="coords" id="coords"></div>
         <div class="map-meta"><span class="eyebrow">Ciudad seleccionada</span><strong id="mapSel"></strong></div>
         <div class="map-legend">
-          <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#A98BFF" fill-opacity=".2" stroke="#A98BFF"/><circle cx="7" cy="7" r="2.5" fill="#DCCBFF"/></svg>Ciudad en monitoreo · el halo crece con las alertas de 7 días</span>
-          <span style="font-size:12px;color:var(--o-dim)">Clic en una ciudad para ver sus alertas</span>
+          <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#A98BFF" fill-opacity=".2" stroke="#A98BFF"/><circle cx="7" cy="7" r="2.5" fill="#DCCBFF"/></svg><span data-i18n="monitor.map_legend_halo">Ciudad en monitoreo · el halo crece con las alertas de 7 días</span></span>
+          <span style="font-size:12px;color:var(--o-dim)" data-i18n="monitor.map_legend_click">Clic en una ciudad para ver sus alertas</span>
         </div>
       </div>
       <aside class="card panel" id="monPanel" aria-live="polite" style="position:relative"></aside>
@@ -80,10 +85,10 @@
   <!-- TERRITORIOS -->
   <section data-view="territorios" aria-labelledby="h-terr">
     <div class="view-head">
-      <div><div class="eyebrow">Delitos y alertas por ciudad</div><h1 id="h-terr">Territorios</h1></div>
+      <div><div class="eyebrow" data-i18n="terr.eyebrow">Delitos y alertas por ciudad</div><h1 id="h-terr" data-i18n="terr.title">Territorios</h1></div>
     </div>
     <div class="terr">
-      <div class="card citylist" id="cityList" role="group" aria-label="Ciudades"></div>
+      <div class="card citylist" id="cityList" role="group" data-i18n-aria="terr.cities_aria" aria-label="Ciudades"></div>
       <div class="dash" id="dash"></div>
     </div>
   </section>
@@ -91,22 +96,22 @@
   <!-- ALERTAS -->
   <section data-view="alertas" aria-labelledby="h-al">
     <div class="view-head">
-      <div><div class="eyebrow">Fichas de lectura de <a href="#fuentes" class="eyebrow-link">26 cuentas oficiales y de medios en X</a></div><h1 id="h-al">Alertas</h1></div>
+      <div><div class="eyebrow"><span data-i18n="al.eyebrow_prefix">Fichas de lectura de</span> <a href="#fuentes" class="eyebrow-link" data-i18n="al.eyebrow_link">26 cuentas oficiales y de medios en X</a></div><h1 id="h-al" data-i18n="al.title">Alertas</h1></div>
     </div>
     <div class="filters" id="filters">
       <div class="f-grid">
-        <div class="field"><label for="fDesde">Desde</label><input type="date" id="fDesde"></div>
-        <div class="field"><label for="fHasta">Hasta</label><input type="date" id="fHasta"></div>
-        <div class="field"><label for="fFam">Familia</label><select id="fFam"></select></div>
-        <div class="field"><label for="fCla">Clase</label><select id="fCla"></select></div>
-        <div class="field"><label for="fSub">Subtipo</label><select id="fSub"></select></div>
+        <div class="field"><label for="fDesde" data-i18n="al.filter_from">Desde</label><input type="date" id="fDesde"></div>
+        <div class="field"><label for="fHasta" data-i18n="al.filter_to">Hasta</label><input type="date" id="fHasta"></div>
+        <div class="field"><label for="fFam" data-i18n="al.filter_family">Familia</label><select id="fFam"></select></div>
+        <div class="field"><label for="fCla" data-i18n="al.filter_class">Clase</label><select id="fCla"></select></div>
+        <div class="field"><label for="fSub" data-i18n="al.filter_subtype">Subtipo</label><select id="fSub"></select></div>
       </div>
       <div class="f-row2">
-        <div class="f-group"><span>Ciudad</span><div class="chips" id="fCity"></div></div>
-        <div class="f-group"><span>Prioridad</span><div class="chips" id="fPri"></div></div>
-        <div class="f-group"><span>Estado temporal</span><div class="chips" id="fEst"></div></div>
-        <div class="f-group"><span>Vigencia</span><div class="chips" id="fVig"></div></div>
-        <div class="counter"><span id="aCount"></span><button class="btn" id="fClear">Limpiar filtros</button></div>
+        <div class="f-group"><span data-i18n="al.filter_city">Ciudad</span><div class="chips" id="fCity"></div></div>
+        <div class="f-group"><span data-i18n="al.filter_priority">Prioridad</span><div class="chips" id="fPri"></div></div>
+        <div class="f-group"><span data-i18n="al.filter_status">Estado temporal</span><div class="chips" id="fEst"></div></div>
+        <div class="f-group"><span data-i18n="al.filter_active">Vigencia</span><div class="chips" id="fVig"></div></div>
+        <div class="counter"><span id="aCount"></span><button class="btn" id="fClear" data-i18n="al.filter_clear">Limpiar filtros</button></div>
       </div>
     </div>
     <div class="agrid" id="agrid"></div>
@@ -116,20 +121,20 @@
   <!-- FUENTES -->
   <section data-view="fuentes" aria-labelledby="h-fu">
     <div class="view-head">
-      <div><div class="eyebrow">Metodología y transparencia</div><h1 id="h-fu">Fuentes</h1></div>
+      <div><div class="eyebrow" data-i18n="fu.eyebrow">Metodología y transparencia</div><h1 id="h-fu" data-i18n="fu.title">Fuentes</h1></div>
     </div>
     <div id="fuentesContent"></div>
   </section>
 </main>
 
 <footer>
-  <span class="dot" aria-hidden="true"></span><span>Monitoreo activo</span><span class="sep">|</span><span>Actualizado <span id="footDate"></span></span>
+  <span class="dot" aria-hidden="true"></span><span data-i18n="footer.active">Monitoreo activo</span><span class="sep">|</span><span data-i18n="footer.updated">Actualizado</span> <span id="footDate"></span>
 </footer>
 
 <div class="scrim" id="sheetScrim"></div>
-<aside class="sheet" id="sheet" aria-label="Ficha de alerta" aria-hidden="true">
-  <div class="sheet-h"><span class="eyebrow">Ficha de alerta</span>
-    <button class="icon-btn" id="sheetClose" aria-label="Cerrar ficha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<aside class="sheet" id="sheet" data-i18n-aria="sheet.title" aria-label="Ficha de alerta" aria-hidden="true">
+  <div class="sheet-h"><span class="eyebrow" data-i18n="sheet.title">Ficha de alerta</span>
+    <button class="icon-btn" id="sheetClose" data-i18n-aria="sheet.close" aria-label="Cerrar ficha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="sheet-b" id="sheetBody"></div>
 </aside>
