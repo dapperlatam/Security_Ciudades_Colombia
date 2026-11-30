@@ -5,6 +5,8 @@
 import { loadAllData } from './core/data.js';
 import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt, fmtPct, mShort, mAxis, mLong } from './core/i18n.js';
 import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './views/ciudadMap.js';
+import { defaultPrefs, loadPrefs, savePrefs, matchAlert, getMatchingAlerts, groupByDay, countByDay } from './core/notificaciones.js';
+import { renderNotificaciones } from './views/notificaciones.js';
 
 (async () => {
   // ── Idioma ────────────────────────────────────────────────────────────────
@@ -100,7 +102,7 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
   $('#lastAlert').textContent = fDateTime(REF);
   $('#footDate').textContent = fDateTime(REF);
   const cfg = data.config;
-  document.querySelector('.profile').setAttribute('aria-label', t('hdr.session_aria', {name: cfg.usuario.nombre}));
+  $('#profileBtn').setAttribute('aria-label', t('hdr.session_aria', {name: cfg.usuario.nombre}));
   document.querySelector('.avatar').textContent = cfg.usuario.iniciales;
   document.querySelector('.who b').textContent = cfg.usuario.nombre;
   document.querySelector('.who small').textContent = cfg.usuario.rol;
@@ -116,7 +118,7 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
   $('#closeMenu').onclick = () => setMenu(false);
   scrim.onclick = () => setMenu(false);
   drawer.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) closeSheet(); else if (drawer.classList.contains('on')) setMenu(false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) closeSheet(); else if (notifPanel && notifPanel.classList.contains('on')) closeNotifPanel(); else if (drawer.classList.contains('on')) setMenu(false); else if (profileDropdown && !profileDropdown.hidden) toggleProfileMenu(false); } });
 
   // ── Idioma ────────────────────────────────────────────────────────────────
   function applyI18nDOM(){
@@ -141,7 +143,7 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
   document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => changeLang(btn.dataset.lang)));
 
   // ── Navegación ────────────────────────────────────────────────────────────
-  const VIEWS = ['monitor','territorios','alertas','fuentes'];
+  const VIEWS = ['monitor','territorios','alertas','fuentes','notificaciones'];
   let rendered = {};
   function route(){
     let v = location.hash.slice(1);
@@ -153,6 +155,7 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
     if (v === 'territorios') { if (!rendered.terr) { renderCityList(); rendered.terr = true; } renderDash(); }
     if (v === 'alertas') { renderAlerts(true); }
     if (v === 'fuentes') { if (!rendered.fuentes) { renderFuentes(); rendered.fuentes = true; } }
+    if (v === 'notificaciones') { renderNotificaciones($('#notifContent'), makeNotifDeps()); rendered.notificaciones = true; }
     window.scrollTo(0,0);
   }
   addEventListener('hashchange', route);
@@ -763,6 +766,214 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
     $('#fuentesContent').innerHTML = metodologia + `<div class="fu-grid">${sections}</div>`;
   }
 
+  // ── makeNotifDeps ─────────────────────────────────────────────────────────
+  function makeNotifDeps() {
+    return {
+      alertas: ALERTAS, REF, cityByAlert: CITY_BY_ALERT,
+      GEO_BOGOTA, GEO_MEDELLIN,
+      t, tVal, fDate, fDateShort, fDateTime, fmt, openSheet, getLang,
+      loadPrefs, savePrefs, matchAlert, getMatchingAlerts, countByDay,
+      CITY,
+      showToastAlert,
+      onPrefsChange: () => { updateBellCount(); rendered.notificaciones = false; },
+    };
+  }
+
+  // ── Bell count ────────────────────────────────────────────────────────────
+  function updateBellCount() {
+    const prefs = loadPrefs();
+    const matches = getMatchingAlerts(ALERTAS, prefs, REF, CITY_BY_ALERT, 7);
+    const unread = matches.filter(a => !prefs.notif_leidas.includes(a.id)).length;
+    const el = $('#bellCount');
+    if (!el) return;
+    el.textContent = unread > 99 ? '99+' : String(unread);
+    el.hidden = unread === 0;
+    el.setAttribute('aria-label', t('notif.unread_aria', { n: unread }));
+  }
+
+  // ── Notification panel render ─────────────────────────────────────────────
+  function renderNotifPanel() {
+    const prefs = loadPrefs();
+    const matches = getMatchingAlerts(ALERTAS, prefs, REF, CITY_BY_ALERT, 7);
+    const grouped = groupByDay(matches);
+    const today = REF.toISOString().slice(0, 10);
+    const yesterday = new Date(REF.getTime() - 864e5).toISOString().slice(0, 10);
+
+    // Update sim toggle button
+    const simBtn = $('#simToggleBtn');
+    if (simBtn) simBtn.textContent = prefs.simulacion_pausada ? t('notif.panel_resume') : t('notif.panel_pause');
+
+    if (!matches.length) {
+      $('#notifPanelBody').innerHTML = `<div class="np-empty">${esc(t('notif.panel_empty'))}</div>`;
+      return;
+    }
+
+    $('#notifPanelBody').innerHTML = grouped.map(([day, alerts]) => {
+      const label = day === today ? t('notif.today') : day === yesterday ? t('notif.yesterday') : fDate(new Date(day + 'T12:00:00'));
+      return `<div class="np-day">
+        <div class="np-day-label">${esc(label)}</div>
+        ${alerts.map(a => {
+          const isRead = prefs.notif_leidas.includes(a.id);
+          return `<div class="np-item${isRead ? ' is-read' : ''}" data-nid="${a.id}">
+            <div class="np-item-top">
+              <span class="tag p-${esc(a.prioridad)}">${esc(tVal('prioridad', a.prioridad))}</span>
+              <span>${esc(a.ciudad)}</span>
+              <time datetime="${a.fecha}">${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</time>
+            </div>
+            <div class="np-item-cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}</div>
+            <div class="np-item-txt">${esc((a.texto || '').trim())}</div>
+            <div class="np-item-ft">
+              <button class="btn btn-sm" data-np-read="${a.id}">${isRead ? t('al.mark_unread') : t('notif.mark_read')}</button>
+              <button class="btn btn-sm" data-np-view="${a.id}">${t('notif.view_detail')}</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('');
+  }
+
+  // ── Notification panel open/close ────────────────────────────────────────
+  const notifPanel = $('#notifPanel');
+  const notifScrim = $('#notifScrim');
+  const npTitle = $('#npTitle');
+
+  function openNotifPanel() {
+    if (npTitle) npTitle.textContent = t('notif.panel_title');
+    renderNotifPanel();
+    notifPanel.classList.add('on');
+    notifPanel.setAttribute('aria-hidden', 'false');
+    notifScrim.classList.add('on');
+  }
+
+  function closeNotifPanel() {
+    notifPanel.classList.remove('on');
+    notifPanel.setAttribute('aria-hidden', 'true');
+    notifScrim.classList.remove('on');
+    $('#bellBtn')?.focus({ preventScroll: true });
+  }
+
+  $('#bellBtn').addEventListener('click', openNotifPanel);
+  $('#notifPanelClose').addEventListener('click', closeNotifPanel);
+  notifScrim.addEventListener('click', closeNotifPanel);
+
+  // Panel body event delegation
+  $('#notifPanelBody').addEventListener('click', e => {
+    const readBtn = e.target.closest('[data-np-read]');
+    if (readBtn) {
+      const id = readBtn.dataset.npRead;
+      const prefs = loadPrefs();
+      const idx = prefs.notif_leidas.indexOf(id);
+      if (idx >= 0) prefs.notif_leidas.splice(idx, 1);
+      else prefs.notif_leidas.push(id);
+      savePrefs(prefs);
+      updateBellCount();
+      renderNotifPanel();
+      return;
+    }
+    const viewBtn = e.target.closest('[data-np-view]');
+    if (viewBtn) {
+      const id = viewBtn.dataset.npView;
+      const a = BY_ID.get(id);
+      if (a) { closeNotifPanel(); openSheet(id, viewBtn); }
+      return;
+    }
+  });
+
+  // Sim toggle
+  $('#simToggleBtn').addEventListener('click', () => {
+    const prefs = loadPrefs();
+    prefs.simulacion_pausada = !prefs.simulacion_pausada;
+    savePrefs(prefs);
+    renderNotifPanel();
+  });
+
+  // ── Profile dropdown ──────────────────────────────────────────────────────
+  const profileBtn = $('#profileBtn');
+  const profileDropdown = $('#profileDropdown');
+
+  function toggleProfileMenu(on) {
+    profileDropdown.hidden = !on;
+    profileBtn.setAttribute('aria-expanded', String(on));
+  }
+
+  profileBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    toggleProfileMenu(profileDropdown.hidden);
+  });
+
+  document.addEventListener('click', e => {
+    if (!profileDropdown.hidden && !profileBtn.contains(e.target) && !profileDropdown.contains(e.target)) {
+      toggleProfileMenu(false);
+    }
+  });
+
+  profileDropdown.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => toggleProfileMenu(false));
+  });
+
+  // ── Toast notification ────────────────────────────────────────────────────
+  let toastActive = false;
+  function showToastAlert(a, isTest) {
+    if (toastActive && !isTest) return;
+    toastActive = true;
+    const wrap = $('#toastWrap');
+
+    const html = `<div class="toast" id="toastEl" role="alertdialog" aria-label="${esc(t('notif.toast_new'))}">
+      <div class="toast-top">
+        <span class="tag p-${esc(a.prioridad)}">${esc(tVal('prioridad', a.prioridad))}</span>
+        <span class="toast-city">${esc(a.ciudad)}</span>
+        <span class="toast-time">${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</span>
+      </div>
+      <div class="toast-cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}</div>
+      <div class="toast-txt">${esc((a.texto || '').trim())}</div>
+      <div class="toast-sim">${esc(t('notif.sim_label', { fecha: fDate(a._t) }))}</div>
+      <div class="toast-ft">
+        <button class="btn" id="toastViewBtn">${esc(t('notif.toast_view'))}</button>
+        <button class="btn" id="toastDismissBtn">${esc(t('notif.toast_dismiss'))}</button>
+      </div>
+    </div>`;
+
+    wrap.innerHTML = html;
+
+    const dismiss = () => {
+      const el = $('#toastEl');
+      if (!el) return;
+      el.classList.add('hiding');
+      setTimeout(() => { wrap.innerHTML = ''; toastActive = false; }, 250);
+    };
+
+    $('#toastViewBtn').onclick = () => { openSheet(a.id, $('#toastViewBtn')); dismiss(); };
+    $('#toastDismissBtn').onclick = dismiss;
+
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 12000 : 8000;
+    setTimeout(dismiss, delay);
+  }
+
+  // ── Live simulation ───────────────────────────────────────────────────────
+  const sim24h = ALERTAS.filter(a => {
+    const since24 = new Date(REF.getTime() - 24 * 3600000);
+    return a._t >= since24 && a._t <= REF;
+  }).sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  let simIdx = 0;
+  let simTimer = null;
+
+  function scheduleNextSim() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const delay = 25000 + Math.random() * 15000;
+    simTimer = setTimeout(() => {
+      const prefs = loadPrefs();
+      if (!prefs.simulacion_pausada && sim24h.length && !toastActive) {
+        const a = sim24h[simIdx % sim24h.length];
+        simIdx++;
+        showToastAlert(a, false);
+      }
+      scheduleNextSim();
+    }, delay);
+  }
+
+  setTimeout(() => { scheduleNextSim(); }, 5000);
+
   // ── Inicio ────────────────────────────────────────────────────────────────
   let rz;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($('#trendBody') && DATOS_DELITOS[terrCity] && rendered.terr) drawTrend(DATOS_DELITOS[terrCity]); }, 150); });
@@ -770,5 +981,6 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
   syncFilterUI();
   applyFilters();
   updateCounts();
+  updateBellCount();
   route();
 })();

@@ -23,9 +23,31 @@
       <span class="lang-sep" aria-hidden="true">|</span>
       <button class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <div class="profile" aria-label="Sesión iniciada: Wendy Sánchez">
-      <span class="avatar" aria-hidden="true">WS</span>
-      <span class="who"><b>Wendy Sánchez</b><small>Sesión activa</small></span>
+    <div class="bell-wrap">
+      <button class="icon-btn bell-btn" id="bellBtn" aria-label="Notificaciones">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="bell-count" id="bellCount" aria-hidden="true" hidden>0</span>
+      </button>
+    </div>
+    <div class="profile-wrap">
+      <button class="profile" id="profileBtn" aria-expanded="false" aria-haspopup="true" data-i18n-aria="hdr.profile_menu">
+        <span class="avatar" aria-hidden="true">WS</span>
+        <span class="who"><b>Wendy Sánchez</b><small>Sesión activa</small></span>
+      </button>
+      <div class="profile-dropdown" id="profileDropdown" hidden>
+        <a href="#notificaciones" class="pd-item" id="pdNotif" data-i18n="hdr.menu_notif">Mis notificaciones</a>
+        <div class="pd-sep"></div>
+        <div class="pd-item pd-lang">
+          <span data-i18n="hdr.menu_lang">Idioma</span>
+          <div class="lang-sw">
+            <button class="lang-btn" data-lang="es" aria-pressed="true">ES</button>
+            <span class="lang-sep" aria-hidden="true">|</span>
+            <button class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+        </div>
+        <div class="pd-sep"></div>
+        <a href="#fuentes" class="pd-item" data-i18n="hdr.menu_sources">Fuentes y metodología</a>
+      </div>
     </div>
   </div>
 </header>
@@ -55,6 +77,10 @@
     <a href="#fuentes" data-nav="fuentes">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h10M4 18h8"/></svg>
       <span data-i18n="nav.fuentes">Fuentes</span>
+    </a>
+    <a href="#notificaciones" data-nav="notificaciones">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span data-i18n="nav.notificaciones">Mis notificaciones</span>
     </a>
   </div>
   <div class="drawer-foot" data-i18n="hdr.drawer_cities">Bogotá · Medellín · Cali · Bucaramanga</div>
@@ -126,6 +152,14 @@
     </div>
     <div id="fuentesContent"></div>
   </section>
+
+  <!-- NOTIFICACIONES -->
+  <section data-view="notificaciones" aria-labelledby="h-notif">
+    <div class="view-head">
+      <div><div class="eyebrow" data-i18n="notif.eyebrow">Configuración de alertas</div><h1 id="h-notif" data-i18n="notif.title">Mis notificaciones</h1></div>
+    </div>
+    <div id="notifContent"></div>
+  </section>
 </main>
 
 <footer>
@@ -141,6 +175,22 @@
 </aside>
 
 <div class="tt" id="tt" role="tooltip"></div>
+
+<div class="scrim" id="notifScrim"></div>
+<aside class="notif-panel" id="notifPanel" aria-hidden="true" aria-label="Notificaciones">
+  <div class="np-h">
+    <span class="eyebrow" id="npTitle">Notificaciones</span>
+    <div class="np-h-right">
+      <button class="btn btn-sm" id="simToggleBtn"></button>
+      <button class="icon-btn" id="notifPanelClose" aria-label="Cerrar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="np-b" id="notifPanelBody"></div>
+</aside>
+
+<div class="toast-wrap" id="toastWrap" aria-live="assertive" aria-atomic="true"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
