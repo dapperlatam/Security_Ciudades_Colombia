@@ -221,6 +221,8 @@ function setStatus(text) {
 async function sendMessage(text) {
   const { alertas, getContext } = _deps || {};
   if (!text.trim()) return;
+  const inputEl = document.getElementById('chatInput');
+  if (inputEl) inputEl.value = '';
 
   // Limpiar welcome si es el primer mensaje y mostrar botón de nueva conversación
   if (_history.length === 0) {
