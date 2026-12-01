@@ -239,8 +239,9 @@ async function sendMessage(text) {
     });
 
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || t('chat.error_generic'));
+      const isJson = (res.headers.get('content-type') || '').includes('application/json');
+      const err = isJson ? await res.json().catch(() => ({})) : {};
+      throw new Error(err.error || (res.status === 404 ? t('chat.unavailable') : t('chat.error_generic')));
     }
     data = await res.json();
   } catch (e) {

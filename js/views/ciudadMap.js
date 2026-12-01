@@ -26,6 +26,12 @@ let _cai = null, _riesgoData = null, _enrichedGeo = null;
 let _deps = null;
 let _locMarker = null, _locPopup = null;
 let _hasCai = false;
+let _selectedZone = null;
+
+const _SIMULATED_LOCS = {
+  bogota:   { lat: 4.6486, lon: -74.0628 },
+  medellin: { lat: 6.2088, lon: -75.5677 },
+};
 
 // ── Carga MapLibre desde CDN ─────────────────────────────────────────────────
 let _maplibreReady = false;
@@ -106,6 +112,24 @@ function buildAlertGeo(alertas, alertasGeo, ventanaDias, refDate, familyFilter, 
         fecha: a.fecha, zona_cod: String(geo.zona_cod), zona_nombre: geo.zona_nombre,
         heat_weight: priW * decay, prio_num: priW, precision: geo.precision,
       },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+// Heatmap source: todos los alertas geocodificados de la ciudad (sin filtro de ventana)
+function buildHeatGeo(alertas, alertasGeo, familyFilter, cityId) {
+  const cityName = { bogota: 'Bogotá', medellin: 'Medellín' }[cityId];
+  const features = [];
+  for (const a of alertas) {
+    if (cityName && a.ciudad !== cityName) continue;
+    if (familyFilter && a.familia !== familyFilter) continue;
+    const geo = alertasGeo[a.id];
+    if (!geo) continue;
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [geo.lon, geo.lat] },
+      properties: { heat_weight: PRIO_WEIGHT_VAL[a.prioridad] || 1 },
     });
   }
   return { type: 'FeatureCollection', features };
@@ -263,6 +287,8 @@ function updateAlertSource() {
   const { alertas, refDate } = _deps;
   const geo = buildAlertGeo(alertas, _alertasGeo, _ventanaDias, refDate, _familyFilter, _city);
   _map.getSource('alertas')?.setData(geo);
+  const heatGeo = buildHeatGeo(alertas, _alertasGeo, _familyFilter, _city);
+  _map.getSource('alertas-heat-src')?.setData(heatGeo);
 }
 
 function updateZoneSource() {
@@ -385,6 +411,9 @@ export async function enterCityMap(cityId, deps) {
     const alertGeo = buildAlertGeo(alertas, alertasGeo, 7, refDate, '', cityId);
     _map.addSource('alertas', { type: 'geojson', data: alertGeo });
 
+    const heatGeo = buildHeatGeo(alertas, alertasGeo, '', cityId);
+    _map.addSource('alertas-heat-src', { type: 'geojson', data: heatGeo });
+
     if (_hasCai) {
       _map.addSource('cai', { type: 'geojson', data: _cai });
     }
@@ -440,7 +469,7 @@ export async function enterCityMap(cityId, deps) {
     _map.addLayer({
       id: 'alertas-heat',
       type: 'heatmap',
-      source: 'alertas',
+      source: 'alertas-heat-src',
       maxzoom: 15,
       paint: {
         'heatmap-weight': ['interpolate', ['linear'], ['get', 'heat_weight'], 0, 0, 3, 1],
@@ -513,7 +542,17 @@ export async function enterCityMap(cityId, deps) {
     _map.on('click', 'zonas-fill', e => {
       const cod = e.features[0]?.properties.cod;
       if (cod == null || e.features[0].properties.risk_nivel === 'rural') return;
-      renderZonePanel(cod, panelEl);
+      if (_selectedZone != null && String(_selectedZone) === String(cod)) {
+        _selectedZone = null;
+        renderCityPanel(panelEl);
+      } else {
+        _selectedZone = cod;
+        renderZonePanel(cod, panelEl);
+      }
+    });
+    _map.on('click', e => {
+      if (_map.queryRenderedFeatures(e.point, { layers: ['zonas-fill'] }).length > 0) return;
+      if (_selectedZone != null) { _selectedZone = null; renderCityPanel(panelEl); }
     });
     _map.on('click', 'alertas-circle', e => {
       const id = e.features[0]?.properties.id;
@@ -541,6 +580,9 @@ export async function enterCityMap(cityId, deps) {
 
     // Panel inicial
     renderCityPanel(panelEl);
+
+    // Mostrar ubicación simulada automáticamente al cargar el mapa
+    setTimeout(() => _doShowLocation(_SIMULATED_LOCS[cityId].lat, _SIMULATED_LOCS[cityId].lon, true), 600);
   });
 
   // ── Controles overlay: eventos ────────────────────────────────────────────
@@ -595,94 +637,70 @@ export async function enterCityMap(cityId, deps) {
 }
 
 // ── Mi ubicación ─────────────────────────────────────────────────────────────
-function handleMyLocation() {
+function _doShowLocation(lat, lon, simulated) {
   if (!_map || !_deps) return;
-  const { t, refDate } = _deps;
-  const SIMULATED = {
-    bogota:   { lat: 4.6486, lon: -74.0628, zona: 'Chapinero' },
-    medellin: { lat: 6.2088, lon: -75.5677, zona: 'El Poblado' },
-  };
+  const { t, refDate, alertas } = _deps;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
-  function showLocation(lat, lon, simulated) {
-    if (_locMarker) { _locMarker.remove(); _locMarker = null; }
-    if (_locPopup) { _locPopup.remove(); _locPopup = null; }
+  if (_locMarker) { _locMarker.remove(); _locMarker = null; }
+  if (_locPopup) { _locPopup.remove(); _locPopup = null; }
 
-    // Pulsing dot
-    const el = document.createElement('div');
-    el.className = 'my-loc-dot';
+  const el = document.createElement('div');
+  el.className = 'my-loc-dot';
+  _locMarker = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(_map);
+  _map.flyTo({ center: [lon, lat], zoom: Math.max(_map.getZoom(), 13), duration: 800 });
 
-    _locMarker = new maplibregl.Marker({ element: el })
-      .setLngLat([lon, lat])
-      .addTo(_map);
-
-    _map.flyTo({ center: [lon, lat], zoom: Math.max(_map.getZoom(), 13), duration: 800 });
-
-    // Find zone
-    let zona = null, nivelLabel = '';
-    if (_enrichedGeo) {
-      for (const f of _enrichedGeo.features) {
-        if (pointInPoly(lat, lon, f.geometry)) {
-          zona = f.properties.nombre;
-          const nivel = f.properties.risk_nivel || 'bajo';
-          nivelLabel = _deps.t(`citymap.risk_${nivel}`);
-          break;
-        }
+  let zona = null, nivelLabel = '';
+  if (_enrichedGeo) {
+    for (const f of _enrichedGeo.features) {
+      if (pointInPoly(lat, lon, f.geometry)) {
+        zona = f.properties.nombre;
+        nivelLabel = t(`citymap.risk_${f.properties.risk_nivel || 'bajo'}`);
+        break;
       }
     }
-
-    // Count alerts within 1km in ventana
-    const { alertas } = _deps;
-    const alertasGeo = _alertasGeo;
-    const ventanaMs = _ventanaDias * 24 * 3600 * 1000;
-    const sinceDate = new Date(refDate.getTime() - ventanaMs);
-    const cityName = { bogota: 'Bogotá', medellin: 'Medellín' }[_city];
-    let nearbyCount = 0;
-    for (const a of alertas) {
-      if (a.ciudad !== cityName) continue;
-      const geo = alertasGeo?.[a.id];
-      if (!geo) continue;
-      if (new Date(a.fecha) < sinceDate || new Date(a.fecha) > refDate) continue;
-      const d = haversine(lat, lon, geo.lat, geo.lon);
-      if (d <= 1000) nearbyCount++;
-    }
-
-    const nearest = nearestCai(lat, lon, _cai);
-    const { t } = _deps;
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-
-    const caiHtml = _hasCai && nearest
-      ? `<div>${t('citymap.location_cai_nearby', { name: esc(nearest.name), dist: nearest.dist })}</div>`
-      : (_hasCai ? '' : `<div class="text-dim">${t('citymap.location_no_cai')}</div>`);
-
-    const zoneHtml = zona ? `<b>${t('citymap.location_card_zone', { zona: esc(zona) })}</b><div>${t('citymap.location_card_risk', { nivel: nivelLabel })}</div>` : '';
-
-    _locPopup = new maplibregl.Popup({ closeButton: true, className: 'loc-popup', maxWidth: '240px' })
-      .setLngLat([lon, lat])
-      .setHTML(`<div class="loc-card">
-        ${simulated ? `<div class="sim-badge">${t('citymap.location_simulated')}</div>` : ''}
-        ${zoneHtml}
-        <div>${t('citymap.location_alerts_nearby', { count: nearbyCount })}</div>
-        ${caiHtml}
-      </div>`)
-      .addTo(_map);
   }
 
-  // Ubicación real con timeout de 4s, si falla → simulada
+  const ventanaMs = _ventanaDias * 24 * 3600 * 1000;
+  const sinceDate = new Date(refDate.getTime() - ventanaMs);
+  const cityName = { bogota: 'Bogotá', medellin: 'Medellín' }[_city];
+  let nearbyCount = 0;
+  for (const a of alertas) {
+    if (a.ciudad !== cityName) continue;
+    const geo = _alertasGeo?.[a.id];
+    if (!geo) continue;
+    if (new Date(a.fecha) < sinceDate || new Date(a.fecha) > refDate) continue;
+    if (haversine(lat, lon, geo.lat, geo.lon) <= 1000) nearbyCount++;
+  }
+
+  const nearest = nearestCai(lat, lon, _cai);
+  const caiHtml = _hasCai && nearest
+    ? `<div>${t('citymap.location_cai_nearby', { name: esc(nearest.name), dist: nearest.dist })}</div>`
+    : (_hasCai ? '' : `<div class="text-dim">${t('citymap.location_no_cai')}</div>`);
+  const zoneHtml = zona ? `<b>${t('citymap.location_card_zone', { zona: esc(zona) })}</b><div>${t('citymap.location_card_risk', { nivel: nivelLabel })}</div>` : '';
+
+  _locPopup = new maplibregl.Popup({ closeButton: true, className: 'loc-popup', maxWidth: '240px' })
+    .setLngLat([lon, lat])
+    .setHTML(`<div class="loc-card">
+      ${simulated ? `<div class="sim-badge">${t('citymap.location_simulated')}</div>` : ''}
+      ${zoneHtml}
+      <div>${t('citymap.location_alerts_nearby', { count: nearbyCount })}</div>
+      ${caiHtml}
+    </div>`)
+    .addTo(_map);
+}
+
+function handleMyLocation() {
+  if (!_map || !_deps) return;
   if ('geolocation' in navigator) {
-    const timer = setTimeout(() => showLocation(SIMULATED[_city].lat, SIMULATED[_city].lon, true), 4000);
+    const timer = setTimeout(() => _doShowLocation(_SIMULATED_LOCS[_city].lat, _SIMULATED_LOCS[_city].lon, true), 4000);
     navigator.geolocation.getCurrentPosition(
-      pos => {
-        clearTimeout(timer);
-        showLocation(pos.coords.latitude, pos.coords.longitude, false);
-      },
-      () => {
-        clearTimeout(timer);
-        showLocation(SIMULATED[_city].lat, SIMULATED[_city].lon, true);
-      },
+      pos => { clearTimeout(timer); _doShowLocation(pos.coords.latitude, pos.coords.longitude, false); },
+      () => { clearTimeout(timer); _doShowLocation(_SIMULATED_LOCS[_city].lat, _SIMULATED_LOCS[_city].lon, true); },
       { timeout: 3800, maximumAge: 60000 }
     );
   } else {
-    showLocation(SIMULATED[_city].lat, SIMULATED[_city].lon, true);
+    _doShowLocation(_SIMULATED_LOCS[_city].lat, _SIMULATED_LOCS[_city].lon, true);
   }
 }
 
@@ -725,6 +743,7 @@ export function exitCityMap() {
   _riesgoData = null;
   _enrichedGeo = null;
   _deps = null;
+  _selectedZone = null;
 }
 
 export function isCityMapActive() {

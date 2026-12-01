@@ -1,7 +1,8 @@
 {
   "functions": {
     "api/chat.js": {
-      "includeFiles": "data/**"
+      "includeFiles": "data/alertas.json,data/alertas_geo.json,data/ciudades.json,data/fuentes.json,data/delitos/**",
+      "maxDuration": 30
     }
   }
 }

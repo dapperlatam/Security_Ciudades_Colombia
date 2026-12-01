@@ -573,10 +573,11 @@ body.ops .kpi .var .up{color:var(--o-red)} body.ops .kpi .var .down{color:var(--
 }
 
 /* Vista Fuentes */
-.fu-meta{margin-bottom:16px}
+.fu-meta{margin-bottom:16px;padding:16px 20px}
 .fu-meta h3{font-size:16px;font-weight:600;margin:0 0 10px}
 .fu-meta p{color:var(--text-soft);line-height:1.6;margin:0}
 .fu-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.fu-ciudad{padding:16px 20px}
 .fu-ciudad h3{font-size:16px;font-weight:600;margin:0 0 16px}
 .fu-grupo{margin-bottom:16px}
 .fu-grupo:last-child{margin-bottom:0}
