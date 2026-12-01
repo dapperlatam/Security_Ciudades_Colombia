@@ -5,19 +5,19 @@
     "disponibles": 33,
     "en_construccion": 4,
     "hoja_de_ruta": 9,
-    "registros_total": 169080,
+    "registros_total": 195703,
     "ciudades_cobertura": 4,
     "ejemplo_json": {
       "zona": "Suba",
       "zona_id": 11,
       "ciudad": "bogota",
       "semana_hasta": "2026-11-06",
-      "city_7d_alerts": 70,
+      "city_7d_alerts": 161,
       "zone_7d_alerts": 10,
       "active_road_obstruction": true,
-      "hours_since_last_obstruction": 15.2,
-      "city_7d_public_order": 3,
-      "city_7d_high_priority": 21,
+      "hours_since_last_obstruction": null,
+      "city_7d_public_order": 11,
+      "city_7d_high_priority": 44,
       "zone_monthly_vehicle_theft": 14,
       "zone_monthly_motorcycle_theft": 26,
       "zone_monthly_extortion": 8,
@@ -658,10 +658,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 1624,
+      "registros": 9286,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -698,10 +698,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 1624,
+      "registros": 9286,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -738,10 +738,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 642,
+      "registros": 3377,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -776,8 +776,8 @@
           "bogota",
           "medellin"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
       "registros": 427,
       "fuente": [
@@ -814,8 +814,8 @@
           "bogota",
           "medellin"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
       "registros": 427,
       "fuente": [
@@ -854,10 +854,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 416,
+      "registros": 1218,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -894,10 +894,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 416,
+      "registros": 1218,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -934,10 +934,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 167,
+      "registros": 1253,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -974,10 +974,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 1,
+      "registros": 925,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -1014,10 +1014,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 12,
+      "registros": 1071,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -1054,10 +1054,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 873,
+      "registros": 3214,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -1094,10 +1094,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 83,
+      "registros": 536,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -1134,10 +1134,10 @@
           "cali",
           "bucaramanga"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
-      "registros": 51,
+      "registros": 1148,
       "fuente": [
         "bogota_carlos_fernando_galan",
         "bogota_secretaria_de_seguridad_de_bogota",
@@ -1172,8 +1172,8 @@
           "bogota",
           "medellin"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
       "registros": 7080,
       "fuente": [
@@ -1208,8 +1208,8 @@
           "bogota",
           "medellin"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
       "registros": null,
       "fuente": [
@@ -1240,8 +1240,8 @@
           "bogota",
           "medellin"
         ],
-        "fecha_desde": "2026-09-07",
-        "fecha_hasta": "2026-11-06"
+        "fecha_desde": "2026-06-01",
+        "fecha_hasta": "2026-11-30"
       },
       "registros": null,
       "fuente": [
