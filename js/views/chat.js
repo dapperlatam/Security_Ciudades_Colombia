@@ -62,9 +62,14 @@ export function initChat(deps) {
           <div class="eyebrow">Dapper Security</div>
           <span class="chat-title">${esc(t('chat.panel_title'))}</span>
         </div>
-        <button class="icon-btn" id="chatClose" aria-label="${esc(t('chat.close_aria'))}">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button class="icon-btn" id="chatNew" aria-label="${esc(t('chat.new_chat_aria'))}" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></svg>
+          </button>
+          <button class="icon-btn" id="chatClose" aria-label="${esc(t('chat.close_aria'))}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
       </div>
       <div class="chat-body" id="chatBody"></div>
       <div class="chat-status" id="chatStatus" hidden></div>
@@ -81,6 +86,7 @@ export function initChat(deps) {
 
     scrim.addEventListener('click', closeChat);
     panel.querySelector('#chatClose').addEventListener('click', closeChat);
+    panel.querySelector('#chatNew').addEventListener('click', clearChat);
     panel.querySelector('#chatForm').addEventListener('submit', onSubmit);
     panel.querySelector('#chatBody').addEventListener('click', e => {
       const chip = e.target.closest('[data-open]');
@@ -157,6 +163,15 @@ export function closeChat() {
   scrim?.classList.remove('on');
 }
 
+function clearChat() {
+  _history = [];
+  const body = document.getElementById('chatBody');
+  if (body) body.innerHTML = '';
+  document.getElementById('chatNew')?.toggleAttribute('hidden', true);
+  renderSuggestions();
+  setTimeout(() => document.getElementById('chatInput')?.focus(), 80);
+}
+
 export function isChatOpen() {
   return getPanel()?.classList.contains('on') ?? false;
 }
@@ -169,6 +184,7 @@ export function refreshChatI18n() {
   panel.setAttribute('aria-label', t('chat.panel_title'));
   panel.querySelector('#chatInput')?.setAttribute('placeholder', t('chat.input_placeholder'));
   panel.querySelector('#chatClose')?.setAttribute('aria-label', t('chat.close_aria'));
+  panel.querySelector('#chatNew')?.setAttribute('aria-label', t('chat.new_chat_aria'));
   panel.querySelector('.chat-send')?.setAttribute('aria-label', t('chat.send_aria'));
   if (_history.length === 0) renderSuggestions();
 }
@@ -206,10 +222,11 @@ async function sendMessage(text) {
   const { alertas, getContext } = _deps || {};
   if (!text.trim()) return;
 
-  // Limpiar welcome si es el primer mensaje
+  // Limpiar welcome si es el primer mensaje y mostrar botón de nueva conversación
   if (_history.length === 0) {
     const body = document.getElementById('chatBody');
     if (body) body.innerHTML = '';
+    document.getElementById('chatNew')?.removeAttribute('hidden');
   }
 
   _history.push({ role: 'user', content: text });

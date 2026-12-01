@@ -284,6 +284,7 @@ export const en = {
     input_placeholder: 'Ask a question...',
     send_aria: 'Send question',
     close_aria: 'Close assistant',
+    new_chat_aria: 'New conversation',
     analyzing: 'Analyzing...',
     unavailable: 'The assistant is not available at the moment.',
     error_generic: 'An error occurred. Please try again.',

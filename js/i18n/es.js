@@ -284,6 +284,7 @@ export const es = {
     input_placeholder: 'Escribe tu pregunta...',
     send_aria: 'Enviar pregunta',
     close_aria: 'Cerrar asistente',
+    new_chat_aria: 'Nueva conversación',
     analyzing: 'Analizando...',
     unavailable: 'El asistente no está disponible en este momento.',
     error_generic: 'Ocurrió un error. Intenta de nuevo.',
