@@ -2,10 +2,10 @@
   "meta": {
     "generado": "2026-11-30",
     "total": 46,
-    "disponibles": 31,
+    "disponibles": 33,
     "en_construccion": 4,
-    "hoja_de_ruta": 11,
-    "registros_total": 167874,
+    "hoja_de_ruta": 9,
+    "registros_total": 169080,
     "ciudades_cobertura": 4,
     "ejemplo_json": {
       "zona": "Suba",
@@ -1609,26 +1609,27 @@
         "es": "Indicador de conflictividad social del municipio publicado por la Defensoría del Pueblo, basado en alertas tempranas por región.",
         "en": "Municipal social conflict indicator published by the Ombudsman, based on early alerts by region."
       },
-      "categoria": "hoja_de_ruta",
-      "granularidad_espacial": "ciudad",
-      "granularidad_temporal": "mes",
+      "categoria": "contexto",
+      "granularidad_espacial": "departamento",
+      "granularidad_temporal": "año",
       "cobertura": {
-        "ciudades": [
-          "bogota",
-          "medellin",
-          "cali",
-          "bucaramanga"
+        "paises": [
+          "colombia",
+          "peru"
         ],
-        "fecha_desde": null,
-        "fecha_hasta": null
+        "fecha_desde": "2025-01-01",
+        "fecha_hasta": "2026-04-30"
       },
-      "registros": null,
-      "fuente": null,
-      "frecuencia_actualizacion": "mensual",
-      "tipo": "categorica",
+      "registros": 58,
+      "fuente": [
+        "defensoria_del_pueblo_co",
+        "defensoria_del_pueblo_pe"
+      ],
+      "frecuencia_actualizacion": "anual",
+      "tipo": "entero",
       "ejemplo": null,
-      "estado": "hoja_de_ruta",
-      "nota_estado": "requiere integración"
+      "estado": "disponible",
+      "nota_estado": "disponible en el demo"
     },
     {
       "nombre_tecnico": "municipal_electoral_polarization",
@@ -1640,26 +1641,27 @@
         "es": "Índice de polarización política del municipio basado en resultados de las últimas elecciones locales, como variable de contexto social.",
         "en": "Political polarization index for the municipality based on the latest local election results, used as a social context variable."
       },
-      "categoria": "hoja_de_ruta",
-      "granularidad_espacial": "ciudad",
-      "granularidad_temporal": "mes",
+      "categoria": "contexto",
+      "granularidad_espacial": "municipio",
+      "granularidad_temporal": "año",
       "cobertura": {
-        "ciudades": [
-          "bogota",
-          "medellin",
-          "cali",
-          "bucaramanga"
+        "paises": [
+          "colombia",
+          "peru"
         ],
-        "fecha_desde": null,
-        "fecha_hasta": null
+        "fecha_desde": "2016-01-01",
+        "fecha_hasta": "2026-06-30"
       },
-      "registros": null,
-      "fuente": null,
+      "registros": 1148,
+      "fuente": [
+        "registraduria_nacional",
+        "onpe_peru"
+      ],
       "frecuencia_actualizacion": "anual",
       "tipo": "decimal",
       "ejemplo": null,
-      "estado": "hoja_de_ruta",
-      "nota_estado": "requiere integración"
+      "estado": "disponible",
+      "nota_estado": "disponible en el demo"
     }
   ]
 }

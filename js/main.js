@@ -8,6 +8,7 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
 import { defaultPrefs, loadPrefs, savePrefs, matchAlert, getMatchingAlerts, groupByDay, countByDay } from './core/notificaciones.js';
 import { renderNotificaciones } from './views/notificaciones.js';
 import { renderVariables } from './views/variables.js';
+import { renderRiesgo, refreshRiesgoI18n } from './views/riesgo.js';
 import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './views/chat.js';
 
 (async () => {
@@ -133,6 +134,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
   function changeLang(l){
     setLang(l);
     refreshChatI18n();
+    refreshRiesgoI18n();
     if (isCityMapActive()) {
       refreshCityI18n(t, ALERTAS);
       applyI18nDOM();
@@ -146,7 +148,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
   document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => changeLang(btn.dataset.lang)));
 
   // ── Navegación ────────────────────────────────────────────────────────────
-  const VIEWS = ['monitor','territorios','alertas','fuentes','notificaciones','variables'];
+  const VIEWS = ['monitor','territorios','alertas','fuentes','notificaciones','variables','riesgo'];
   let rendered = {};
   function route(){
     let v = location.hash.slice(1);
@@ -160,6 +162,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
     if (v === 'fuentes') { if (!rendered.fuentes) { renderFuentes(); rendered.fuentes = true; } }
     if (v === 'notificaciones') { renderNotificaciones($('#notifContent'), makeNotifDeps()); rendered.notificaciones = true; }
     if (v === 'variables') { renderVariables($('#varsContent')); }
+    if (v === 'riesgo') { if (!rendered.riesgo) { renderRiesgo($('#riesgoContent'), data.config); rendered.riesgo = true; } }
     window.scrollTo(0,0);
   }
   addEventListener('hashchange', route);
