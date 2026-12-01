@@ -3,7 +3,7 @@
 export function renderNotificaciones(container, deps) {
   const {
     alertas, REF, cityByAlert, GEO_BOGOTA, GEO_MEDELLIN,
-    t, tVal, fDate, fDateTime, fmt, openSheet, getLang,
+    t, tVal, fDate, fDateTime, fmt, openSheet, getLang, colHHMM,
     loadPrefs, savePrefs, matchAlert, getMatchingAlerts, countByDay,
     CITY, showToastAlert, onPrefsChange,
   } = deps;
@@ -29,13 +29,13 @@ export function renderNotificaciones(container, deps) {
     });
   }
 
-  // Build type tree from alerts
+  // Build type tree from alerts (skip clase=familia duplicates)
   const typeTree = {};
   alertas.forEach(a => {
     if (!a.familia) return;
     const famKey = a.familia.toLowerCase();
     if (!typeTree[famKey]) typeTree[famKey] = new Set();
-    if (a.clase) typeTree[famKey].add(a.clase.toLowerCase());
+    if (a.clase && a.clase.toLowerCase() !== famKey) typeTree[famKey].add(a.clase.toLowerCase());
   });
 
   // City list from CITY object
@@ -118,7 +118,7 @@ ${lines.join(',\n')}
     const claLabel = tVal('clase', a.clase);
     const priLabel = tVal('prioridad', a.prioridad);
     const txt = `${priLabel} | ${a.ciudad} — ${famLabel}, ${claLabel}\n${(a.texto || '').trim().slice(0, 160)}`;
-    const time = `${pad(a._t.getHours())}:${pad(a._t.getMinutes())}`;
+    const time = colHHMM(a._t);
     return `<div class="wa-preview">
       <div class="wa-bubble">
         <div class="wa-txt">${esc(txt)}</div>
@@ -136,7 +136,7 @@ ${lines.join(',\n')}
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <span class="tag p-${esc(a.prioridad)}">${esc(priLabel)}</span>
         <b style="font-size:13px">${esc(a.ciudad)}</b>
-        <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-dim)">${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</span>
+        <span style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-dim)">${colHHMM(a._t)}</span>
       </div>
       <div style="font-size:12.5px;color:var(--text-soft)"><b>${esc(famLabel)}</b> › ${esc(claLabel)}</div>
       <div style="font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc((a.texto || '').trim())}</div>
@@ -528,8 +528,10 @@ ${lines.join(',\n')}
     if (a && showToastAlert) showToastAlert(a, true);
   });
 
-  // Save button
+  // Save button: marca alertas actuales como leídas para que el badge empiece en 0
   container.querySelector('#nvSaveBtn').addEventListener('click', () => {
+    const matches = getMatchingAlerts(alertas, prefs, REF, cityByAlert, 7);
+    prefs.notif_leidas = [...new Set([...prefs.notif_leidas, ...matches.map(a => a.id)])];
     savePrefs(prefs);
     const msg = container.querySelector('#nvSavedMsg');
     if (msg) {

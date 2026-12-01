@@ -72,10 +72,14 @@ export function matchAlert(a, prefs, cityByAlert) {
     if (!famMatch && !claMatch) return false;
   }
 
-  // Zonas
-  if (prefs.zonas && prefs.zonas.length > 0 && a.ubicacion) {
+  // Zonas: busca en ubicacion y en texto del tweet
+  if (prefs.zonas && prefs.zonas.length > 0) {
     const ub = (a.ubicacion || '').toLowerCase();
-    const hasZone = prefs.zonas.some(z => ub.includes(z.toLowerCase()));
+    const txt = (a.texto || '').toLowerCase();
+    const hasZone = prefs.zonas.some(z => {
+      const zl = z.toLowerCase();
+      return ub.includes(zl) || txt.includes(zl);
+    });
     if (!hasZone) return false;
   }
 

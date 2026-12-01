@@ -3,7 +3,7 @@
 // Carga los datos vía fetch y luego inicializa toda la lógica original.
 
 import { loadAllData } from './core/data.js';
-import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt, fmtPct, mShort, mAxis, mLong } from './core/i18n.js';
+import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt, fmtPct, mShort, mAxis, mLong, colHHMM } from './core/i18n.js';
 import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './views/ciudadMap.js';
 import { defaultPrefs, loadPrefs, savePrefs, matchAlert, getMatchingAlerts, groupByDay, countByDay } from './core/notificaciones.js';
 import { renderNotificaciones } from './views/notificaciones.js';
@@ -53,7 +53,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
   const ESCALA = ['#2A2140','#4D3A7A','#7E62C2','#C9B2FF'];
   // MES_C / MES_L → t('months.short') / t('months.long') vía i18n
   const ALERTAS = ALERTAS_DATA.alertas.slice().sort((a,b) => b.fecha.localeCompare(a.fecha));
-  ALERTAS.forEach(a => { a._t = new Date(a.fecha); });
+  ALERTAS.forEach(a => { a._t = new Date(a.fecha + 'Z'); });
   const BY_ID = new Map(ALERTAS.map(a => [a.id, a]));
   const leidas = new Set(ALERTAS.filter(a => a.leida).map(a => a.id));
   const CITY = Object.fromEntries(CIUDADES.ciudades.map(c => [c.id, c]));
@@ -178,9 +178,9 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
     updateCounts();
   }
   function updateCounts(){
-    const u = ALERTAS.length - leidas.size;
+    const u = ALERTAS.filter(a => a._t >= SEMANA && !leidas.has(a.id)).length;
     $('#navBadge').textContent = fmt(u);
-    if (rendered.monitor) { const el = $('#statUnread'); if (el) el.textContent = fmt(unreadOf(monCity)); }
+    if (rendered.monitor) { const el = $('#statUnread'); if (el) el.textContent = fmt(alertsOf(monCity).filter(a => a._t >= SEMANA && !leidas.has(a.id)).length); }
     updateAlertCounter();
   }
 
@@ -316,7 +316,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
     const C = '<span class="corner tl"></span><span class="corner br"></span>';
     $('#telemetry').innerHTML = `
     <div class="card tm">${C}<span class="l"><i class="led p-Alta blink" aria-hidden="true"></i>${t('tel.highpri', {date: fDateShort(DATA_HASTA)})}</span><span class="v">${fmt(alta)}<span class="s">${t('tel.highpri_sub', {count: fmt(wk.length)})}</span></span><span class="s">${t('tel.active_now', {count: fmt(vigentes)})}</span></div>
-    <div class="card tm">${C}<span class="l">${t('tel.last_received')}</span><span class="v">${pad(last._t.getHours())}:${pad(last._t.getMinutes())}<span class="s">${fDate(last._t)}</span></span><span class="s">${esc(last.ciudad)} · ${esc(last.fuente)}</span></div>
+    <div class="card tm">${C}<span class="l">${t('tel.last_received')}</span><span class="v">${colHHMM(last._t)}<span class="s">${fDate(last._t)}</span></span><span class="s">${esc(last.ciudad)} · ${esc(last.fuente)}</span></div>
     <div class="card tm">${C}<span class="l">${t('tel.sources')}</span><span class="v">38</span><span class="s">${t('tel.sources_detail')}</span></div>`;
   }
   function selectMonCity(id){
@@ -396,7 +396,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
         </button>
       </div>
       ${list.map(a => `<div class="mini${leidas.has(a.id) ? ' is-read' : ''}" data-aid="${a.id}">
-        <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.vigente ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateShort(a._t)}, ${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</span></div>
+        <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.vigente ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateShort(a._t)}, ${colHHMM(a._t)}</span></div>
         <div class="cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}${a.subtipos?.length ? ` · ${a.subtipos.map(s => esc(tVal('subtipo', s))).join(', ')}` : ''}</div>
         <div class="tags"><span class="tag p-${esc(a.prioridad)}">${esc(tVal('prioridad', a.prioridad))}</span><span class="tag st ${stClass(a.estado_mostrado)}">${esc(tVal('estado', a.estado_mostrado))}</span>
           <button class="link-btn" data-open="${a.id}">${t('monitor.mini_see_more')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
@@ -793,7 +793,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
     return {
       alertas: ALERTAS, REF, cityByAlert: CITY_BY_ALERT,
       GEO_BOGOTA, GEO_MEDELLIN,
-      t, tVal, fDate, fDateShort, fDateTime, fmt, openSheet, getLang,
+      t, tVal, fDate, fDateShort, fDateTime, fmt, openSheet, getLang, colHHMM,
       loadPrefs, savePrefs, matchAlert, getMatchingAlerts, countByDay,
       CITY,
       showToastAlert,
@@ -840,7 +840,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
             <div class="np-item-top">
               <span class="tag p-${esc(a.prioridad)}">${esc(tVal('prioridad', a.prioridad))}</span>
               <span>${esc(a.ciudad)}</span>
-              <time datetime="${a.fecha}">${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</time>
+              <time datetime="${a.fecha}">${colHHMM(a._t)}</time>
             </div>
             <div class="np-item-cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}</div>
             <div class="np-item-txt">${esc((a.texto || '').trim())}</div>
@@ -944,7 +944,7 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
       <div class="toast-top">
         <span class="tag p-${esc(a.prioridad)}">${esc(tVal('prioridad', a.prioridad))}</span>
         <span class="toast-city">${esc(a.ciudad)}</span>
-        <span class="toast-time">${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</span>
+        <span class="toast-time">${colHHMM(a._t)}</span>
       </div>
       <div class="toast-cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}</div>
       <div class="toast-txt">${esc((a.texto || '').trim())}</div>

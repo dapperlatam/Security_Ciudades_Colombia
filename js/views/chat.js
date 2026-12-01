@@ -8,9 +8,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 
-// Markdown básico: **negrita**, *cursiva*, - lista, párrafos
+// Markdown básico: headings ###, **negrita**, *cursiva*, - lista, párrafos
 function renderMarkdown(text) {
   return text
+    .replace(/^#{1,3} (.+)$/gm, '<strong>$1</strong>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/^- (.+)$/gm, '<li>$1</li>')
@@ -22,11 +23,11 @@ function renderMarkdown(text) {
     .replace(/<p><\/p>/g, '');
 }
 
-// Reemplaza [alerta:ID] por un chip clicable
+// Reemplaza [alerta:ID] por un chip clicable; elimina los IDs que no existen
 function linkAlerts(html, alertas, openSheet) {
   return html.replace(/\[alerta:([a-f0-9]{6,16})\]/gi, (match, id) => {
     const a = alertas.find(x => x.id === id);
-    if (!a) return `<code>${esc(id)}</code>`;
+    if (!a) return '';
     return `<button class="chat-alert-chip" data-open="${esc(id)}"
       title="${esc(t('chat.alert_ref_label'))}: ${esc(a.ciudad)} · ${esc(a.familia)}">${esc(a.id.slice(0, 8))}</button>`;
   });
@@ -284,7 +285,7 @@ async function sendMessage(text) {
 
   // Renderizar respuesta con markdown y chips de alertas
   let html = renderMarkdown(esc(respuesta));
-  if (alertas && alertas_citadas.length) {
+  if (alertas) {
     html = linkAlerts(html, alertas, _deps.openSheet);
   }
 

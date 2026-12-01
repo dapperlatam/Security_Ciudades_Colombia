@@ -63,20 +63,39 @@ export function tVal(ns, val) {
 
 const p2 = n => String(n).padStart(2, '0');
 
+function colParts(d) {
+  const m = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(d).map(p => [p.type, p.value])
+  );
+  return { year: +m.year, month: +m.month - 1, day: +m.day, hours: +m.hour, minutes: +m.minute };
+}
+
+export function colHHMM(d) {
+  const { hours, minutes } = colParts(d);
+  return `${p2(hours)}:${p2(minutes)}`;
+}
+
 export function fDate(d) {
+  const { year, month, day } = colParts(d);
   const ms = t('months.short');
-  if (lang === 'en') return `${ms[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-  return `${d.getDate()} ${ms[d.getMonth()]} ${d.getFullYear()}`;
+  if (lang === 'en') return `${ms[month]} ${day}, ${year}`;
+  return `${day} ${ms[month]} ${year}`;
 }
 
 export function fDateShort(d) {
+  const { month, day } = colParts(d);
   const ms = t('months.short');
-  if (lang === 'en') return `${ms[d.getMonth()]} ${d.getDate()}`;
-  return `${d.getDate()} ${ms[d.getMonth()]}`;
+  if (lang === 'en') return `${ms[month]} ${day}`;
+  return `${day} ${ms[month]}`;
 }
 
 export function fDateTime(d) {
-  return `${fDate(d)}, ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const { hours, minutes } = colParts(d);
+  return `${fDate(d)}, ${p2(hours)}:${p2(minutes)}`;
 }
 
 export function fmt(n) {

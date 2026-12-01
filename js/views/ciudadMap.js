@@ -22,6 +22,17 @@ const cityAlerts = (alertas, cityId) => alertas.filter(a => a.ciudad === CITY_NA
 
 let _map = null, _city = null, _alertasGeo = null;
 let _ventanaDias = 7, _familyFilter = '';
+
+const fColParts = d => {
+  const dt = typeof d === 'string' ? new Date(d + 'Z') : d;
+  const m = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(dt).map(p => [p.type, p.value])
+  );
+  return { year: +m.year, mo: +m.month - 1, day: +m.day, hh: String(+m.hour).padStart(2,'0'), mm: String(+m.minute).padStart(2,'0') };
+};
 let _cai = null, _riesgoData = null, _enrichedGeo = null;
 let _deps = null;
 let _locMarker = null, _locPopup = null;
@@ -99,7 +110,7 @@ function buildAlertGeo(alertas, alertasGeo, ventanaDias, refDate, familyFilter, 
     if (familyFilter && a.familia !== familyFilter) continue;
     const geo = alertasGeo[a.id];
     if (!geo) continue;
-    const alertDate = new Date(a.fecha);
+    const alertDate = new Date(a.fecha + 'Z');
     if (alertDate < sinceDate || alertDate > refDate) continue;
     const days = (refDate - alertDate) / (24 * 3600 * 1000);
     const decay = Math.exp(-days / 3);
@@ -117,13 +128,16 @@ function buildAlertGeo(alertas, alertasGeo, ventanaDias, refDate, familyFilter, 
   return { type: 'FeatureCollection', features };
 }
 
-// Heatmap source: todos los alertas geocodificados de la ciudad (sin filtro de ventana)
-function buildHeatGeo(alertas, alertasGeo, familyFilter, cityId) {
+function buildHeatGeo(alertas, alertasGeo, familyFilter, cityId, ventanaDias, refDate) {
   const cityName = { bogota: 'Bogotá', medellin: 'Medellín' }[cityId];
+  const ventanaMs = ventanaDias * 24 * 3600 * 1000;
+  const sinceDate = new Date(refDate.getTime() - ventanaMs);
   const features = [];
   for (const a of alertas) {
     if (cityName && a.ciudad !== cityName) continue;
     if (familyFilter && a.familia !== familyFilter) continue;
+    const alertDate = new Date(a.fecha + 'Z');
+    if (alertDate < sinceDate || alertDate > refDate) continue;
     const geo = alertasGeo[a.id];
     if (!geo) continue;
     features.push({
@@ -170,7 +184,7 @@ function renderZonePanel(zoneCod, panelEl) {
     if (!geo || String(geo.zona_cod) !== String(zoneCod)) return false;
     if (a.ciudad !== cityName) return false;
     if (_familyFilter && a.familia !== _familyFilter) return false;
-    return new Date(a.fecha) >= sinceDate && new Date(a.fecha) <= refDate;
+    return new Date(a.fecha + 'Z') >= sinceDate && new Date(a.fecha + 'Z') <= refDate;
   }).sort((a,b) => b.fecha.localeCompare(a.fecha));
 
   // Conteo por familia
@@ -188,7 +202,7 @@ function renderZonePanel(zoneCod, panelEl) {
 
   const stClass = e => ({'Alerta en curso':'st-curso','Alerta anticipada':'st-anticipada','Alerta pasada':'st-pasada','Actualización o cierre':'st-actualizacion','Informe':'st-informe'}[e] || 'st-informe');
   const pad = n => String(n).padStart(2,'0');
-  const fDateTime = d => { const dt = new Date(d); const ms = t('months.short'); return getLang() === 'en' ? `${ms[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}, ${pad(dt.getHours())}:${pad(dt.getMinutes())}` : `${dt.getDate()} ${ms[dt.getMonth()]} ${dt.getFullYear()}, ${pad(dt.getHours())}:${pad(dt.getMinutes())}`; };
+  const fDateTime = d => { const { year, mo, day, hh, mm } = fColParts(d); const ms = t('months.short'); return getLang() === 'en' ? `${ms[mo]} ${day}, ${year}, ${hh}:${mm}` : `${day} ${ms[mo]} ${year}, ${hh}:${mm}`; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   const recentHtml = recents.length ? recents.map(a => {
@@ -252,10 +266,10 @@ function renderCityPanel(panelEl) {
   const stClass = e => ({'Alerta en curso':'st-curso','Alerta anticipada':'st-anticipada','Alerta pasada':'st-pasada','Actualización o cierre':'st-actualizacion','Informe':'st-informe'}[e] || 'st-informe');
 
   const cityAlerts = alertas.filter(a => a.ciudad === cityName);
-  const windowAlerts = cityAlerts.filter(a => new Date(a.fecha) >= sinceDate && new Date(a.fecha) <= refDate);
+  const windowAlerts = cityAlerts.filter(a => new Date(a.fecha + 'Z') >= sinceDate && new Date(a.fecha + 'Z') <= refDate);
   const list = cityAlerts.slice(0, 6);
 
-  const fDT = d => { const dt = new Date(d); const short = t('months.short'); return getLang() === 'en' ? `${short[dt.getMonth()]} ${dt.getDate()}, ${pad(dt.getHours())}:${pad(dt.getMinutes())}` : `${dt.getDate()} ${short[dt.getMonth()]}, ${pad(dt.getHours())}:${pad(dt.getMinutes())}`; };
+  const fDT = d => { const { mo, day, hh, mm } = fColParts(d); const short = t('months.short'); return getLang() === 'en' ? `${short[mo]} ${day}, ${hh}:${mm}` : `${day} ${short[mo]}, ${hh}:${mm}`; };
 
   panelEl.innerHTML = `
   <span class="corner tl"></span><span class="corner br"></span>
@@ -288,7 +302,7 @@ function updateAlertSource() {
   const { alertas, refDate } = _deps;
   const geo = buildAlertGeo(alertas, _alertasGeo, _ventanaDias, refDate, _familyFilter, _city);
   _map.getSource('alertas')?.setData(geo);
-  const heatGeo = buildHeatGeo(alertas, _alertasGeo, _familyFilter, _city);
+  const heatGeo = buildHeatGeo(alertas, _alertasGeo, _familyFilter, _city, _ventanaDias, refDate);
   _map.getSource('alertas-heat-src')?.setData(heatGeo);
   if (_selectedZone != null && _deps.panelEl) {
     renderZonePanel(_selectedZone, _deps.panelEl);
@@ -415,7 +429,7 @@ export async function enterCityMap(cityId, deps) {
     const alertGeo = buildAlertGeo(alertas, alertasGeo, 7, refDate, '', cityId);
     _map.addSource('alertas', { type: 'geojson', data: alertGeo });
 
-    const heatGeo = buildHeatGeo(alertas, alertasGeo, '', cityId);
+    const heatGeo = buildHeatGeo(alertas, alertasGeo, '', cityId, 7, refDate);
     _map.addSource('alertas-heat-src', { type: 'geojson', data: heatGeo });
 
     if (_hasCai) {
@@ -673,7 +687,7 @@ function _doShowLocation(lat, lon, simulated) {
     if (a.ciudad !== cityName) continue;
     const geo = _alertasGeo?.[a.id];
     if (!geo) continue;
-    if (new Date(a.fecha) < sinceDate || new Date(a.fecha) > refDate) continue;
+    if (new Date(a.fecha + 'Z') < sinceDate || new Date(a.fecha + 'Z') > refDate) continue;
     if (haversine(lat, lon, geo.lat, geo.lon) <= 1000) nearbyCount++;
   }
 

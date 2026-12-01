@@ -28,14 +28,14 @@ export async function loadAllData() {
     fetch('./data/config.json').then(r => r.json()),
   ]);
 
-  // Fecha de referencia: config o la alerta más reciente
+  // Fecha de referencia: config o la alerta más reciente (siempre UTC)
   const alertasOrdenadas = [...alertasRaw.alertas].sort((a, b) => b.fecha.localeCompare(a.fecha));
-  const REF = new Date(config.fecha_referencia || alertasOrdenadas[0].fecha);
+  const REF = new Date((config.fecha_referencia || alertasOrdenadas[0].fecha) + 'Z');
 
   // Anotar cada alerta con estado_mostrado y vigente (sin tocar alertas.json)
   alertasRaw.alertas.forEach(a => {
     a.tipo_temporal = a.estado_temporal;
-    const horas = (REF - new Date(a.fecha)) / 3_600_000;
+    const horas = (REF - new Date(a.fecha + 'Z')) / 3_600_000;
     if (a.estado_temporal === 'Alerta en curso') {
       a.vigente = horas <= 24;
       a.estado_mostrado = a.vigente ? 'Alerta en curso' : 'Alerta pasada';
