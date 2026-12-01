@@ -7,6 +7,7 @@ import { t, tVal, getLang, setLang, initLang, fDate, fDateShort, fDateTime, fmt,
 import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './views/ciudadMap.js';
 import { defaultPrefs, loadPrefs, savePrefs, matchAlert, getMatchingAlerts, groupByDay, countByDay } from './core/notificaciones.js';
 import { renderNotificaciones } from './views/notificaciones.js';
+import { renderVariables } from './views/variables.js';
 
 (async () => {
   // ── Idioma ────────────────────────────────────────────────────────────────
@@ -143,7 +144,7 @@ import { renderNotificaciones } from './views/notificaciones.js';
   document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => changeLang(btn.dataset.lang)));
 
   // ── Navegación ────────────────────────────────────────────────────────────
-  const VIEWS = ['monitor','territorios','alertas','fuentes','notificaciones'];
+  const VIEWS = ['monitor','territorios','alertas','fuentes','notificaciones','variables'];
   let rendered = {};
   function route(){
     let v = location.hash.slice(1);
@@ -156,6 +157,7 @@ import { renderNotificaciones } from './views/notificaciones.js';
     if (v === 'alertas') { renderAlerts(true); }
     if (v === 'fuentes') { if (!rendered.fuentes) { renderFuentes(); rendered.fuentes = true; } }
     if (v === 'notificaciones') { renderNotificaciones($('#notifContent'), makeNotifDeps()); rendered.notificaciones = true; }
+    if (v === 'variables') { renderVariables($('#varsContent')); }
     window.scrollTo(0,0);
   }
   addEventListener('hashchange', route);
