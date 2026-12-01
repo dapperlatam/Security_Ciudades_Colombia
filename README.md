@@ -4,13 +4,42 @@ Demo navegable de Dapper Security para inDrive Colombia. Tres vistas: Monitor (m
 
 ## Requisitos
 
-Solo un servidor estático. No hay bundler ni dependencias de Node en producción.
+La interfaz es estática. El asistente de chat requiere despliegue en Vercel (función serverless en `api/chat.js`).
+
+### Desarrollo local con asistente
+
+```bash
+npm install          # instala @anthropic-ai/sdk
+cp .env.local.example .env.local  # o crea .env.local manualmente
+npx vercel dev       # servidor local con la función de chat
+```
+
+Contenido de `.env.local`:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+# CLAUDE_MODEL=claude-sonnet-5-5   # opcional; ese es el valor por defecto
+```
+
+Abre en `http://localhost:3000`.
+
+### Desarrollo local sin asistente (solo estático)
 
 ```bash
 npx serve .
 ```
 
-Abre en `http://localhost:3000`.
+El botón "Pregúntale a los datos" mostrará "El asistente no está disponible en este momento" si no hay función serverless activa.
+
+## Configurar ANTHROPIC_API_KEY en Vercel
+
+1. En el Dashboard de Vercel, ve a tu proyecto > **Settings** > **Environment Variables**.
+2. Agrega:
+   - **Name:** `ANTHROPIC_API_KEY`
+   - **Value:** tu clave de Anthropic (`sk-ant-...`)
+   - **Environments:** Production, Preview (y Development si usas `vercel dev`)
+3. Opcionalmente agrega `CLAUDE_MODEL` con el ID del modelo que quieras usar.
+4. Vuelve a desplegar el proyecto para que tome efecto.
 
 ## Estructura
 

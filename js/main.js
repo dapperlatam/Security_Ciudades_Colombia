@@ -8,6 +8,7 @@ import { enterCityMap, exitCityMap, isCityMapActive, refreshCityI18n } from './v
 import { defaultPrefs, loadPrefs, savePrefs, matchAlert, getMatchingAlerts, groupByDay, countByDay } from './core/notificaciones.js';
 import { renderNotificaciones } from './views/notificaciones.js';
 import { renderVariables } from './views/variables.js';
+import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './views/chat.js';
 
 (async () => {
   // ── Idioma ────────────────────────────────────────────────────────────────
@@ -119,7 +120,7 @@ import { renderVariables } from './views/variables.js';
   $('#closeMenu').onclick = () => setMenu(false);
   scrim.onclick = () => setMenu(false);
   drawer.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) closeSheet(); else if (notifPanel && notifPanel.classList.contains('on')) closeNotifPanel(); else if (drawer.classList.contains('on')) setMenu(false); else if (profileDropdown && !profileDropdown.hidden) toggleProfileMenu(false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (isChatOpen()) closeChat(); else if ($('#sheet').classList.contains('on')) closeSheet(); else if (notifPanel && notifPanel.classList.contains('on')) closeNotifPanel(); else if (drawer.classList.contains('on')) setMenu(false); else if (profileDropdown && !profileDropdown.hidden) toggleProfileMenu(false); } });
 
   // ── Idioma ────────────────────────────────────────────────────────────────
   function applyI18nDOM(){
@@ -131,6 +132,7 @@ import { renderVariables } from './views/variables.js';
   }
   function changeLang(l){
     setLang(l);
+    refreshChatI18n();
     if (isCityMapActive()) {
       refreshCityI18n(t, ALERTAS);
       applyI18nDOM();
@@ -384,7 +386,13 @@ import { renderVariables } from './views/variables.js';
       </div>
     </div>
     <div class="panel-list">
-      <h3 class="eyebrow">${t('monitor.latest_title')}</h3>
+      <div class="panel-list-top">
+        <h3 class="eyebrow">${t('monitor.latest_title')}</h3>
+        <button class="chat-inline-btn" id="chatMonBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          ${esc(t('chat.btn_monitor', { ciudad: c.nombre }))}
+        </button>
+      </div>
       ${list.map(a => `<div class="mini${leidas.has(a.id) ? ' is-read' : ''}" data-aid="${a.id}">
         <div class="top"><span class="src" style="display:inline-flex;align-items:center;gap:8px"><i class="led p-${esc(a.prioridad)}${a.prioridad === 'Alta' && a.vigente ? ' blink' : ''}" aria-hidden="true"></i><span class="unread-dot" aria-hidden="true"></span>${esc(a.fuente)}</span><span class="mono" style="white-space:nowrap">${fDateShort(a._t)}, ${pad(a._t.getHours())}:${pad(a._t.getMinutes())}</span></div>
         <div class="cls"><b>${esc(tVal('familia', a.familia))}</b> › ${esc(tVal('clase', a.clase))}${a.subtipos?.length ? ` · ${a.subtipos.map(s => esc(tVal('subtipo', s))).join(', ')}` : ''}</div>
@@ -394,6 +402,7 @@ import { renderVariables } from './views/variables.js';
     </div>
     <div class="panel-f"><button class="link-btn" id="seeAll">${t('monitor.see_all')} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
     $('#seeAll').onclick = () => { resetFilters(); F.cities = new Set([c.nombre_en_alertas]); syncFilterUI(); location.hash = 'alertas'; };
+    $('#chatMonBtn')?.addEventListener('click', () => openChat(getChatContext()));
   }
 
   // ── TERRITORIOS ───────────────────────────────────────────────────────────
@@ -984,6 +993,30 @@ import { renderVariables } from './views/variables.js';
   }
 
   setTimeout(() => { scheduleNextSim(); }, 5000);
+
+  // ── Asistente de chat ─────────────────────────────────────────────────────
+  function getChatContext() {
+    const v = location.hash.slice(1) || 'monitor';
+    const ctx = { vista: v };
+    if (v === 'monitor') {
+      ctx.ciudad = CITY[monCity]?.nombre;
+      ctx.ciudad_id = monCity;
+    } else if (v === 'territorios') {
+      ctx.ciudad = CITY[terrCity]?.nombre;
+      ctx.ciudad_id = terrCity;
+      if (terrState.sel) ctx.zona = terrState.sel;
+    }
+    return ctx;
+  }
+
+  initChat({
+    alertas: ALERTAS,
+    openSheet,
+    getContext: getChatContext,
+    t,
+  });
+
+  $('#chatFab').addEventListener('click', () => openChat(getChatContext()));
 
   // ── Inicio ────────────────────────────────────────────────────────────────
   let rz;
