@@ -461,7 +461,7 @@ export default async function handler(req, res) {
   }
 
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  const model = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
+  const model = process.env.CLAUDE_MODEL || 'claude-haiku-4-5-20251001';
 
   const system = buildSystemPrompt(lang, data.REF, data.meta);
 
