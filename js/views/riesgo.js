@@ -985,7 +985,7 @@ function fullRender() {
     <div class="rz-subtabs">
       <button class="rz-stab${sub==='contexto'?' is-active':''}" data-stab="contexto">${esc(t('riesgo.stab_contexto'))}</button>
       <button class="rz-stab${sub==='evolucion'?' is-active':''}" data-stab="evolucion">${esc(t('riesgo.stab_evolucion'))}</button>
-      <button class="rz-stab${sub==='matriz'?' is-active':''}" data-stab="matriz">${esc(t('riesgo.stab_matriz'))}</button>
+      ${_config?.mostrar_matriz_riesgo !== false ? `<button class="rz-stab${sub==='matriz'?' is-active':''}" data-stab="matriz">${esc(t('riesgo.stab_matriz'))}</button>` : ''}
     </div>
     <div class="rz-panel">
       <div class="rz-panel-head">
