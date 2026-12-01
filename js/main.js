@@ -315,7 +315,6 @@ import { initChat, openChat, closeChat, isChatOpen, refreshChatI18n } from './vi
     const last = ALERTAS[0];
     const C = '<span class="corner tl"></span><span class="corner br"></span>';
     $('#telemetry').innerHTML = `
-    <div class="card tm">${C}<span class="l">${t('tel.period')}</span><span class="v glow">${fmt(ALERTAS.length)}</span><span class="s">${fDateShort(new Date(MIN_D+'T12:00:00'))} ${t('common.to')} ${fDate(new Date(MAX_D+'T12:00:00'))}</span>${spark}</div>
     <div class="card tm">${C}<span class="l"><i class="led p-Alta blink" aria-hidden="true"></i>${t('tel.highpri', {date: fDateShort(DATA_HASTA)})}</span><span class="v">${fmt(alta)}<span class="s">${t('tel.highpri_sub', {count: fmt(wk.length)})}</span></span><span class="s">${t('tel.active_now', {count: fmt(vigentes)})}</span></div>
     <div class="card tm">${C}<span class="l">${t('tel.last_received')}</span><span class="v">${pad(last._t.getHours())}:${pad(last._t.getMinutes())}<span class="s">${fDate(last._t)}</span></span><span class="s">${esc(last.ciudad)} · ${esc(last.fuente)}</span></div>
     <div class="card tm">${C}<span class="l">${t('tel.sources')}</span><span class="v">38</span><span class="s">${t('tel.sources_detail')}</span></div>`;

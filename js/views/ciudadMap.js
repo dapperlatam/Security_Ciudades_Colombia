@@ -318,6 +318,7 @@ function buildOverlayHTML(t, alertas, cityId) {
     <div class="legend-title">${t('citymap.legend_risk_title')}</div>
     <div class="legend-rows">
       ${['bajo','medio','alto','muy_alto'].map(n => `<div class="legend-row"><i style="background:${NIVEL_FILL[n]};border:1px solid ${NIVEL_LINE[n]}"></i>${t('citymap.risk_'+n)}</div>`).join('')}
+      ${_hasCai ? `<div class="legend-row" style="margin-top:5px"><i style="background:#38BDF8;border-radius:50%;width:12px;height:12px;flex:none"></i>${t('citymap.layer_cai')}</div>` : ''}
     </div>
     <div class="legend-note">${t('citymap.legend_location_note')}</div>
   </div>`;
@@ -443,16 +444,17 @@ export async function enterCityMap(cityId, deps) {
       maxzoom: 15,
       paint: {
         'heatmap-weight': ['interpolate', ['linear'], ['get', 'heat_weight'], 0, 0, 3, 1],
-        'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 15, 1.4],
-        'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 20, 15, 35],
+        'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 15, 2.5],
+        'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 35, 15, 55],
         'heatmap-color': [
           'interpolate', ['linear'], ['heatmap-density'],
-          0, 'rgba(169,139,255,0)',
-          0.3, 'rgba(169,139,255,0.5)',
-          0.6, 'rgba(255,100,130,0.65)',
-          1, 'rgba(255,60,80,0.9)',
+          0,   'rgba(255,220,80,0)',
+          0.15,'rgba(255,210,60,0.55)',
+          0.4, 'rgba(255,160,30,0.75)',
+          0.7, 'rgba(255,80,30,0.85)',
+          1,   'rgba(220,30,30,0.95)',
         ],
-        'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.85, 15, 0],
+        'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.9, 15, 0],
       },
     });
 
