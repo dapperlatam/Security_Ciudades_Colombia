@@ -169,6 +169,7 @@ function renderZonePanel(zoneCod, panelEl) {
     const geo = alertasGeo[a.id];
     if (!geo || String(geo.zona_cod) !== String(zoneCod)) return false;
     if (a.ciudad !== cityName) return false;
+    if (_familyFilter && a.familia !== _familyFilter) return false;
     return new Date(a.fecha) >= sinceDate && new Date(a.fecha) <= refDate;
   }).sort((a,b) => b.fecha.localeCompare(a.fecha));
 
@@ -289,6 +290,9 @@ function updateAlertSource() {
   _map.getSource('alertas')?.setData(geo);
   const heatGeo = buildHeatGeo(alertas, _alertasGeo, _familyFilter, _city);
   _map.getSource('alertas-heat-src')?.setData(heatGeo);
+  if (_selectedZone != null && _deps.panelEl) {
+    renderZonePanel(_selectedZone, _deps.panelEl);
+  }
 }
 
 function updateZoneSource() {
